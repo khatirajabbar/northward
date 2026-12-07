@@ -105,4 +105,15 @@ public class AuthController : ControllerBase
             return BadRequest(new { error = ex.Message });
         }
     }
+
+    /// <summary>
+    /// Every account: name, email, when it was made and last signed in to. Admin only
+    /// (the admin pass comes from the admin password: see MessagesController).
+    /// </summary>
+    [Authorize(Roles = MessagesController.AdminRole)]
+    [HttpGet("admin/users")]
+    public async Task<IActionResult> GetAllUsers()
+    {
+        return Ok(await _authService.GetAllUsersAsync());
+    }
 }

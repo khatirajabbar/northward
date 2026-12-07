@@ -9,4 +9,5 @@ public interface IAuthService
     Task<AuthResponseDto> RefreshAsync(RefreshTokenRequestDto request);
     Task<UserProfileResponseDto> GetCurrentUserAsync(Guid userId);
     Task DeleteAccountAsync(Guid userId, string password);
+    Task<List<UserProfileResponseDto>> GetAllUsersAsync();
 }

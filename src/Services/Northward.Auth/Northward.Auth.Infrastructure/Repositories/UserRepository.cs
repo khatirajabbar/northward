@@ -23,6 +23,14 @@ public class UserRepository : IUserRepository
     public async Task<bool> ExistsAsync(string email) =>
         await _context.Users.AnyAsync(u => u.Email == email.ToLowerInvariant());
 
+    // names are one each, whatever the capitals: "Oliver" is taken by "oliver" too
+    public async Task<bool> NameTakenAsync(string username) =>
+        await _context.Users.AnyAsync(u => u.Username.ToLower() == username.ToLower());
+
+    // everyone, newest first (the admin page)
+    public async Task<List<User>> GetAllAsync() =>
+        await _context.Users.AsNoTracking().OrderByDescending(u => u.CreatedAt).ToListAsync();
+
     public async Task AddAsync(User user) =>
         await _context.Users.AddAsync(user);
 

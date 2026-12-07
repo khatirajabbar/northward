@@ -28,6 +28,16 @@ public class AuthService : IAuthService
         if (await _userRepository.ExistsAsync(request.Email))
             throw new DomainException("A user with this email already exists.");
 
+        // the name's own rules first, so a name that breaks them says so
+        // rather than being called taken
+        var problem = UsernameRules.Problem(request.Username);
+        if (problem is not null)
+            throw new DomainException(problem);
+
+        // one traveler to a name, so nobody can pass as someone else on the board
+        if (await _userRepository.NameTakenAsync(UsernameRules.Clean(request.Username)))
+            throw new DomainException("someone is already walking under that name. please choose another.");
+
         var passwordHash = BCrypt.Net.BCrypt.HashPassword(request.Password);
         var user = User.Create(request.Username, request.Email, passwordHash);
 
@@ -117,6 +127,14 @@ public class AuthService : IAuthService
 
         _userRepository.Remove(user);
         await _userRepository.SaveChangesAsync();
+    }
+
+    // every account, newest first: for the admin page, so a player can be
+    // reached if they need to be
+    public async Task<List<UserProfileResponseDto>> GetAllUsersAsync()
+    {
+        var users = await _userRepository.GetAllAsync();
+        return users.Select(u => new UserProfileResponseDto(u.Id, u.Username, u.Email, u.CreatedAt, u.LastLoginAt)).ToList();
     }
 
     private async Task<AuthResponseDto> BuildAuthResponseAsync(User user)
