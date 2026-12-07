@@ -940,6 +940,14 @@ export default class ForestScene extends Phaser.Scene {
     const riverRight = this.riverX + this.riverWidth / 2;
     const stonesRight = this.crossX + this.crossWidth / 2;
     const withHorse = () => this.horseFed && !this.saidGoodbye;
+    // a part of the road you've got past stays done: walk back over it and
+    // it isn't asked of you again (or ticked off a second time). Where you've
+    // been is noted every frame (followTasks), whichever task is in hand
+    this.gotPast = new Set();
+    this.pastMarks = { grass: grassRight + 30, river: riverRight + 30, stones: stonesRight + 10 };
+    const pastGrass = () => this.gotPast.has('grass');
+    const pastRiver = () => this.gotPast.has('river');
+    const pastStones = () => this.gotPast.has('stones');
     this.tasks = [
       { id: 'carrots', text: 'pick a carrot or two',
         done: () => carrots() > 0 || this.horseFed || !firstCarrot(), until: () => 1300,
@@ -961,15 +969,15 @@ export default class ForestScene extends Phaser.Scene {
         where: () => [this.horseSprite.x, g - 96] },
       { id: 'mount', text: 'climb onto the horse',
         when: withHorse, sight: null,
-        done: () => this.riding || px() > riverRight + 30,
+        done: () => this.riding || pastRiver(),
         where: () => [this.horseSprite.x, g - 96] },
       { id: 'grass', text: 'ride through the tall grass',
         when: withHorse, sight: () => this.grassX - this.grassWidth / 2,
-        done: () => px() > grassRight + 30,
+        done: pastGrass,
         where: () => [grassRight + 80, g - 70] },
       { id: 'river', text: 'ride across the river',
         when: withHorse, sight: () => this.riverX - this.riverWidth / 2,
-        done: () => px() > riverRight + 30,
+        done: pastRiver,
         where: () => [riverRight + 80, g - 70] },
       { id: 'goodbye', text: 'say goodbye at the meadow',
         when: () => this.horseFed,
@@ -979,7 +987,7 @@ export default class ForestScene extends Phaser.Scene {
         when: () => this.moose.started, done: () => this.moose.done,
         where: () => this.moose.hideAt() },
       { id: 'stones', text: 'jump across the stones',
-        done: () => px() > stonesRight + 10, sight: () => this.crossX - this.crossWidth / 2,
+        done: pastStones, sight: () => this.crossX - this.crossWidth / 2,
         where: () => [stonesRight + 60, g - 60] },
       { id: 'fish', text: 'take the fish back to the river — hold X to run',
         done: () => this.fish.done, until: () => (this.fish.state === 'puddle' ? this.fish.x + 300 : Infinity),
@@ -1071,6 +1079,7 @@ export default class ForestScene extends Phaser.Scene {
   // the fawn you just roped — has `sight: null`: there's no surprise left
   followTasks() {
     const x = this.player.x;
+    Object.entries(this.pastMarks).forEach(([id, at]) => { if (x > at) this.gotPast.add(id); });
     // what's on screen, from where the camera is (its worldView is only worked
     // out when it draws, so on the very first frame it would say "nothing")
     const cam = this.cameras.main;

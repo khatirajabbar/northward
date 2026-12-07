@@ -113,7 +113,8 @@ export default class Boardwalk {
       this.said.first = true;
       scene.showThought('the ground goes soft here. someone laid boards over it, a long time ago.', 4200);
     }
-    if (!this.said.after && px > this.bogR + 60 && px < this.to) {
+    // (and only having just crossed it: not when it's the first you've seen of it, coming back)
+    if (!this.said.after && !player.flipX && px > this.bogR + 60 && px < this.to) {
       this.said.after = true;
       scene.showThought('boggy all the way. anything could get stuck out here.', 3600);
     }

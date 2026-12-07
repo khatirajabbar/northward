@@ -6,9 +6,10 @@ import { level } from '../audio/sound.js';
 // then a cold blue, the stars and the moon come out and the first snow comes
 // down — so the walk leads into the night of the ending instead of cutting to it.
 //
-// It's all worked out from where you are on the road (walk back and it's
-// earlier again): the sky from the ending laid in over the day's, and one
-// shade over the world that everything below it is seen through.
+// It's worked out from how far up the road you've come, and it only ever gets
+// later: walk back the way you came (or get sent back to a torch behind you)
+// and it stays as late as it got. The sky from the ending is laid in over the
+// day's, and one shade over the world that everything below it is seen through.
 
 const ART = 2;
 const DEPTH = 50;           // the shade: over the world, under the guide
@@ -76,7 +77,9 @@ export default class Evening {
 
   update(px) {
     const scene = this.scene;
-    const t = this.t = Phaser.Math.Clamp((px - this.from) / (this.to - this.from), 0, 1);
+    // the furthest you've been, not where you are: time doesn't go back
+    const here = Phaser.Math.Clamp((px - this.from) / (this.to - this.from), 0, 1);
+    const t = this.t = Math.max(this.t, here);
     this.shade.setVisible(t > 0);
     if (t > 0) {
       let i = 0;
