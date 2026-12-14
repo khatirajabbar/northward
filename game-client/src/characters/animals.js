@@ -5,7 +5,7 @@
 
 const SHEETS = [
   ['horse', 62, 42], ['horse-grey', 62, 42], ['horse-dark', 62, 42], ['foal', 42, 32],
-  ['cat', 28, 20], ['rabbit', 22, 17], ['bird', 18, 15], ['doe', 50, 39], ['fawn', 34, 28], ['stag', 68, 38], ['moose', 86, 60], ['squirrel', 30, 20], ['duck', 26, 18], ['duckling', 14, 12], ['turtle', 26, 16], ['fish', 22, 15], ['owlet', 14, 15], ['tawny', 24, 24], ['bee', 13, 11],
+  ['cat', 28, 20], ['rabbit', 22, 17], ['bird', 18, 15], ['doe', 50, 39], ['fawn', 34, 28], ['fox', 46, 26], ['badger', 42, 22], ['bullfinch', 12, 11], ['bullfinch-hen', 12, 11], ['stag', 68, 38], ['moose', 86, 60], ['squirrel', 30, 20], ['duck', 26, 18], ['duckling', 14, 12], ['turtle', 26, 16], ['fish', 22, 15], ['owlet', 14, 15], ['tawny', 24, 24], ['bee', 13, 11],
   ['bee-pet', 120, 80],
   ['flame', 11, 16], ['campfire', 18, 24]
 ];
@@ -47,6 +47,41 @@ export function createAnimalAnims(scene) {
     add(`${d}-leap`, d, [8], 1);
     add(`${d}-nose`, d, [9], 1);
     add(`${d}-frightened`, d, [10, 0, 10, 1], 9);
+  });
+
+  // the fox in the ice on Hjalmar's road: paddling slowly as it tires, or
+  // thrashing when it's frightened; then out, a shake, and away
+  add('fox-idle', 'fox', [0, 0, 0, 1, 0, 0, 1, 1], 2.5);
+  add('fox-walk', 'fox', [2, 3, 4, 5, 6, 7], 9);
+  add('fox-run', 'fox', [2, 3, 4, 5, 6, 7], 16);
+  add('fox-leap', 'fox', [8], 1);
+  add('fox-shake', 'fox', [9, 10], 14);
+  add('fox-swim', 'fox', [11, 12], 3);
+  add('fox-struggle', 'fox', [11, 12], 9);
+  // and at dawn, lying down in the snow at his back: watching, an ear turning, its head down on its paws
+  add('fox-lie', 'fox', [13, 13, 13, 13, 14, 13, 13, 13, 13, 13, 14, 14], 2.5);
+  add('fox-rest', 'fox', [15], 1);
+
+  // the old badger on Hjalmar's road, blind: standing with its nose up to
+  // listen, shuffling along, nose down in the snow, hunched and frightened,
+  // and asleep at dawn, breathing
+  add('badger-idle', 'badger', [0, 0, 0, 1, 1, 1, 0, 0], 2.5);
+  add('badger-walk', 'badger', [2, 3, 4, 5, 6, 7], 8);
+  add('badger-sniff', 'badger', [8, 9, 8, 9, 8, 0], 5);
+  add('badger-afraid', 'badger', [10], 1);
+  add('badger-asleep', 'badger', [11, 11, 12, 12], 1.6);
+
+  // the bullfinches down in the snow in Hjalmar's storm: a ball of feathers
+  // shivering in the wind, or still where it's out of it; up on their legs,
+  // hopping, trying their wings; shaking the snow off, and away
+  ['bullfinch', 'bullfinch-hen'].forEach((b) => {
+    add(`${b}-cold`, b, [0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0], 14);
+    add(`${b}-snug`, b, [0], 1);
+    add(`${b}-sleek`, b, [2, 2, 2, 2, 2, 0], 3);
+    add(`${b}-hop`, b, [3], 1);
+    add(`${b}-flutter`, b, [4, 5], 16);
+    add(`${b}-shake`, b, [6, 0, 6, 0, 6, 0], 14, 0);
+    add(`${b}-fly`, b, [7, 8, 9, 8], 16);
   });
 
   // the old stag never gets up: what moves is his breathing, and an ear now and then

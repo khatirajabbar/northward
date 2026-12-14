@@ -146,7 +146,7 @@ export default class MoosePuzzle {
     } else this.show('moose-stamp');
     this.running = false;
     player.anims.timeScale = 1;
-    player.setMaxVelocity(WALK, 700);
+    player.setMaxVelocity(WALK, scene.fallCap ?? 700);
     play(scene, 'horse-snort', { volume: 1, vary: 0 });
     scene.time.delayedCall(380, () => {
       cam.fadeOut(220, 10, 13, 20);
@@ -294,7 +294,7 @@ export default class MoosePuzzle {
     if (running !== this.running) {
       this.running = running;
       player.anims.timeScale = running ? 1.6 : 1;                     // legs going faster
-      player.setMaxVelocity(running ? RUN : WALK, 700);                // (the scene holds you to a walk otherwise)
+      player.setMaxVelocity(running ? RUN : WALK, this.scene.fallCap ?? 700);   // (the scene holds you to a walk otherwise)
     }
     return running ? RUN : speed;
   }

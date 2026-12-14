@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { Img, mix, rng, sheet } from './pixel.mjs';
 import { C } from './palette.mjs';
 import { spruce, birch, scotsPine, oak, bush, leafClump, bareTree } from './trees.mjs';
-import { horse, foal, cat, rabbit, bird, doe, fawn, stag, moose, squirrel, duck, duckling, turtle, fish, owlet, tawny, bee, BEE_FUR } from './animals.mjs';
+import { horse, foal, cat, rabbit, bird, doe, fawn, fox, badger, bullfinch, stag, moose, squirrel, duck, duckling, turtle, fish, owlet, tawny, bee, BEE_FUR } from './animals.mjs';
 
 const W = 640, H = 360;
 const GROUND = 330;            // art y of the ground line (660 on screen)
@@ -1437,6 +1437,10 @@ export function buildAll() {
     // the animals (sprite sheets — frame sizes are in tools/animals.mjs)
     horse: horse('chestnut'), 'horse-grey': horse('grey'), 'horse-dark': horse('dark'), foal: foal(),
     cat: cat(), rabbit: rabbit(), bird: bird(), doe: doe(), fawn: fawn(), stag: stag(), squirrel: squirrel(),
+    // the fox that goes through the ice on Hjalmar's road, and the bullfinches in his storm
+    fox: fox(), bullfinch: bullfinch(false), 'bullfinch-hen': bullfinch(true),
+    // the old blind badger, the one that doesn't run from him
+    badger: badger(),
     // the moose, and the young spruce you hide from it in
     moose: moose(), thicket: thicket(),
     duck: duck(), duckling: duckling(), 'fallen-log': fallenLog(), turtle: turtle(), bee: bee(),

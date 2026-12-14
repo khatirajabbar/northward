@@ -18,6 +18,9 @@ import { stretch } from '../world/road.js';
 import { play } from '../audio/sound.js';
 import { FOREST_SCALE } from '../characters/lpc.js';
 
+// how big whoever's walking is drawn: what's in their hands goes where their hands are
+const size = (scene) => scene.travelerScale || FOREST_SCALE;
+
 const ART = 2;                 // the forest's art is shown at 2x
 const AT = 900;                // how far into its stretch the puddle is (on the level, past the rise)
 const BREATH = 3600;           // how long it can last out of the water (ms)
@@ -114,7 +117,7 @@ export default class FishPuzzle {
   // in your hands, in front of you
   place() {
     const player = this.scene.player, way = player.flipX ? -1 : 1;
-    this.fish.setPosition(player.x + way * 10 * FOREST_SCALE, player.y + 8 * FOREST_SCALE).setFlipX(way > 0).setAngle(0);
+    this.fish.setPosition(player.x + way * 10 * size(this.scene), player.y + 8 * size(this.scene)).setFlipX(way > 0).setAngle(0);
   }
 
   // a drop of puddle water off it
@@ -130,7 +133,7 @@ export default class FishPuzzle {
     this.state = 'back';
     this.running = false;
     player.anims.timeScale = 1;
-    player.setMaxVelocity(WALK, 700);
+    player.setMaxVelocity(WALK, scene.fallCap ?? 700);
     player.setVelocityX(0);
     this.fish.play('fish-flap');
     scene.showThought("it can't breathe —", 1200, true);
@@ -225,7 +228,7 @@ export default class FishPuzzle {
     if (running !== this.running) {
       this.running = running;
       player.anims.timeScale = running ? 1.6 : 1;                       // legs going faster
-      player.setMaxVelocity(running ? RUN : WALK, 700);                  // (the scene holds you to a walk otherwise)
+      player.setMaxVelocity(running ? RUN : WALK, this.scene.fallCap ?? 700);     // (the scene holds you to a walk otherwise)
     }
     return running ? RUN : speed;
   }

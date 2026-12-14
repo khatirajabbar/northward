@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FOREST_SCALE } from '../characters/lpc.js';
+import { worldScale } from '../characters/lpc.js';
 import { CREAM } from './guide.js';
 import { bed } from '../audio/sound.js';
 
@@ -80,7 +80,8 @@ export default class Roadside {
     });
 
     // ── the traveler, and the bird that flies north every morning ──
-    this.traveler = scene.add.sprite(310, groundY + 5, `${walk.traveler}-walk-sheet`).setOrigin(0.5, 1).setScale(FOREST_SCALE).setDepth(10);
+    this.traveler = scene.add.sprite(310, groundY, `${walk.traveler}-walk-sheet`).setOrigin(0.5, 1).setDepth(10);
+    this.size(walk.traveler);
     this.traveler.play(`${walk.traveler}-walk`);
     this.traveler.anims.timeScale = STROLL;
     this.bird = scene.add.sprite(0, 0, 'woods-bird').setScale(ART).setFlipX(true).setDepth(11).play('bird-fly');
@@ -114,9 +115,17 @@ export default class Roadside {
     if (id === walk.traveler) return;
     walk.traveler = id;
     const stride = this.traveler.anims.getProgress();
+    this.size(id);
     this.traveler.play(`${id}-walk`);
     this.traveler.anims.setProgress(stride);
     this.traveler.anims.timeScale = STROLL;
+  }
+
+  // as big as they are out in the world (the knight a head taller), feet on the road
+  // (an LPC frame's feet are 4 of its pixels up from the bottom)
+  size(id) {
+    const scale = worldScale(id);
+    this.traveler.setScale(scale).setY(this.groundY + 4 * scale);
   }
 
   // put everything where it is at this moment of the walk

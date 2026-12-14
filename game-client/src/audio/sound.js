@@ -33,6 +33,8 @@ export function loadSounds(scene) {
 }
 
 const ready = (scene, id) => MADE.has(id) && scene.cache.audio.exists(key(id));
+// whether a sound has been made yet (tools/audio.mjs): a new one can stand in for an old till it is
+export const made = (id) => MADE.has(id);
 const loudest = (id) => BY_ID[id].volume ?? 0.5;
 
 export function play(scene, id, { volume = 1, vary = 0.06, pan = 0 } = {}) {

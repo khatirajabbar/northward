@@ -29,6 +29,18 @@ export const leaderboard = {
     }
 
     return await response.json();
+  },
+
+  // your own times on the board: an account with one has walked the road to its end
+  async mine() {
+    if (!auth.isAuthenticated()) {
+      throw new Error('not logged in');
+    }
+    const response = await withPass((token) => fetch(`${LEADERBOARD_API_BASE}/api/leaderboard/me`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    }));
+    if (!response.ok) throw new Error('could not reach the board');
+    return await response.json();
   }
 };
 

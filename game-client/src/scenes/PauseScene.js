@@ -11,7 +11,9 @@ const MENU_ITEMS = ['resume', 'restart journey', 'full screen', 'music', 'sounds
 // walking without an account there's nothing to save to: the same place in the
 // menu offers to sign in and keep the journey instead
 const KEEP = 'keep this journey';
-const STORY_SCENES = ['MorningScene', 'ForestScene', 'EndingScene'];
+const STORY_SCENES = ['MorningScene', 'ForestScene', 'EndingScene', 'KnightScene'];
+// Hjalmar's road is short and kept nowhere: nothing to save from it, and starting again is starting his road again
+const KNIGHTS_ROAD = 'KnightScene';
 
 // The game, stopped: a board let down over it with what you can do from here.
 export default class PauseScene extends Phaser.Scene {
@@ -31,7 +33,8 @@ export default class PauseScene extends Phaser.Scene {
     this.board = new Board(this, { x: Math.round(width / 2 - 241), y: 64, planks: 8 }).drop();
     this.board.heading('paused');
     this.items = MENU_ITEMS.map((item) => (item === 'save & quit' && !auth.isAuthenticated() ? KEEP : item))
-      .filter((item) => !(item === 'full screen' && standalone));          // (from a phone's home screen it's full screen already)
+      .filter((item) => !(item === 'full screen' && standalone))           // (from a phone's home screen it's full screen already)
+      .filter((item) => !(this.caller === KNIGHTS_ROAD && (item === 'save & quit' || item === KEEP)));
     this.board.menu(this.items.map((label) => ({ label: this.labelFor(label), item: label })), (item) => this.confirm(item.item));
     // M works in here too: keep the lines on the board saying which they are
     const relabel = () => ['music', 'sounds'].forEach((item) => this.board.setRow(this.items.indexOf(item), this.labelFor(item)));
@@ -83,6 +86,11 @@ export default class PauseScene extends Phaser.Scene {
   }
 
   restartJourney() {
+    if (this.caller === KNIGHTS_ROAD) {
+      STORY_SCENES.forEach((key) => this.scene.stop(key));
+      this.scene.start(KNIGHTS_ROAD);
+      return;
+    }
     this.registry.set('kindness', 0);
     this.registry.set('inventory', {});
     this.registry.remove('checkpoint');

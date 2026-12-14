@@ -6,6 +6,7 @@ import CharacterSelectScene from './scenes/CharacterSelectScene.js';
 import MorningScene from './scenes/MorningScene.js';
 import ForestScene from './scenes/ForestScene.js';
 import EndingScene from './scenes/EndingScene.js';
+import KnightScene from './scenes/KnightScene.js';
 import PauseScene from './scenes/PauseScene.js';
 import { auth } from './services/auth.js';
 import { wakeServices } from './services/wake.js';
@@ -30,7 +31,7 @@ const config = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH
   },
-  scene: [BootScene, LoginScene, SessionSelectScene, CharacterSelectScene, MorningScene, ForestScene, EndingScene, PauseScene]
+  scene: [BootScene, LoginScene, SessionSelectScene, CharacterSelectScene, MorningScene, ForestScene, EndingScene, KnightScene, PauseScene]
 };
 
 const game = new Phaser.Game(config);
@@ -156,6 +157,9 @@ function closeDoor(then) {
   setTimeout(() => {
     overlay.style.display = 'none';
     game.input.keyboard.enabled = true;
+    // a key let go while the board was down was never heard: E, say, pressed to
+    // bring the board down would still be held, and the next press of it lost
+    game.scene.getScenes(false).forEach((scene) => scene.input?.keyboard?.resetKeys());
     then();
   }, 600);
 }

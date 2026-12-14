@@ -1,7 +1,10 @@
 import Phaser from 'phaser';
 import { loadLpcCharacter, createLpcAnims } from '../characters/lpc.js';
 import { loadAnimals, createAnimalAnims } from '../characters/animals.js';
+import { loadKnight, KNIGHT, KNIGHT_ARMED } from '../characters/knight.js';
 import { loadSounds } from '../audio/sound.js';
+import { encodeProgress } from '../services/progress.js';
+import { auth } from '../services/auth.js';
 
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -30,6 +33,7 @@ export default class BootScene extends Phaser.Scene {
 
     loadLpcCharacter(this, 'lpc-khatira');
     loadLpcCharacter(this, 'lpc-oliver');
+    loadKnight(this);
 
 
     // the invisible tiles the forest's ground and the bridge's boards are made of
@@ -73,10 +77,32 @@ export default class BootScene extends Phaser.Scene {
   create() {
     createLpcAnims(this, 'lpc-khatira');
     createLpcAnims(this, 'lpc-oliver');
+    createLpcAnims(this, KNIGHT);
+    createLpcAnims(this, KNIGHT_ARMED);
     createAnimalAnims(this);
 
     this.time.delayedCall(800, () => {
+      if (this.knightTrial()) return;
       this.scene.start('LoginScene');
     });
+  }
+
+  // In development only: ?play=hjalmar starts Hjalmar's road (KnightScene),
+  // without an account. &from=torch-15 walks him down the forest road instead,
+  // from that torch (nothing is saved). Not in the published game: there he's
+  // unlocked by walking the forest road to its end.
+  knightTrial() {
+    if (!import.meta.env.DEV) return false;
+    const asked = new URLSearchParams(window.location.search);
+    if (asked.get('play') !== 'hjalmar') return false;
+    auth.guest = true;
+    this.registry.set('playAs', KNIGHT);
+    this.registry.set('kindness', 0);
+    this.registry.set('inventory', { bread: 1, water: 1, rope: 1 });
+    const from = asked.get('from');
+    if (!from) { this.scene.start('KnightScene'); return true; }
+    this.registry.set('checkpoint', encodeProgress({ place: from, carrots: 0, field: 0, meadow: 0, flags: 0 }));
+    this.scene.start('ForestScene');
+    return true;
   }
 }

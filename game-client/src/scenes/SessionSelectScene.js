@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { game, CHARACTER_ID_BY_TYPE } from '../services/game.js';
 import { auth } from '../services/auth.js';
 import { clock, decodeProgress } from '../services/progress.js';
+import { hjalmar } from '../services/hjalmar.js';
+import { setOut } from './CharacterSelectScene.js';
 import Roadside from '../ui/roadside.js';
 import Board from '../ui/board.js';
 
@@ -26,6 +28,9 @@ export default class SessionSelectScene extends Phaser.Scene {
   // nothing fades — one board goes up and this one comes down
   init(data) {
     this.seamless = !!(data && data.seamless);
+    // back from choosing who sets out, with all four journeys in use: one is let
+    // go to make room, and then they set out (see CharacterSelectScene.confirm)
+    this.roomFor = (data && data.roomFor) || null;
   }
 
   create() {
@@ -61,6 +66,7 @@ export default class SessionSelectScene extends Phaser.Scene {
       failed = true;
     }
     if (!this.scene.isActive()) return;
+    if (!failed) hjalmar.learn(characters);       // (has this account met the knight yet?)
 
     this.slots = sessions
       .filter((session) => !session.isCompleted)
@@ -92,6 +98,10 @@ export default class SessionSelectScene extends Phaser.Scene {
     this.board.menu(items, (item, i) => this.picked(item, i), { onBin: (item, i) => this.askToForget(i) });
     if (this.notice) { this.notice.destroy(); this.notice = null; }
     if (this.failed) this.say("couldn't reach your saved journeys", 0xffc9ad);
+    if (this.roomFor) {
+      if (this.slots.length >= SLOTS) this.makeRoom();
+      else this.setOutFor();                      // (there's room after all)
+    }
   }
 
   // a line of small writing on the plank under the list — or, when every plank
@@ -129,7 +139,8 @@ export default class SessionSelectScene extends Phaser.Scene {
     if (this.confirmed) return;
     if (this.mode === 'forget') { if (index === this.pending) this.forget(); else this.cancel(); return; }
     if (this.mode === 'room') { if (!item.slot.newJourney) this.askToForget(index); return; }
-    if (item.slot.newJourney && this.slots.length >= SLOTS) { this.makeRoom(); return; }
+    // (with Hjalmar waiting, who's setting out is asked first: his road needs no room)
+    if (item.slot.newJourney && this.slots.length >= SLOTS && !hjalmar.has()) { this.makeRoom(); return; }
     this.confirm(item.slot);
   }
 
@@ -163,6 +174,7 @@ export default class SessionSelectScene extends Phaser.Scene {
     }
     if (this.mode === 'room') {
       this.mode = 'pick';
+      this.roomFor = null;
       this.board.retitle('your journeys');
       this.board.setRow(this.slots.length, null);
       if (this.notice) { this.notice.destroy(); this.notice = null; }
@@ -201,6 +213,7 @@ export default class SessionSelectScene extends Phaser.Scene {
     this.mode = 'pick';
     this.board.retitle('your journeys');
     this.showKeys();
+    if (makingRoom && this.roomFor) { this.setOutFor(); return; }    // and off on the new one
     if (makingRoom) { this.confirm({ newJourney: true }); return; }  // and on to the new one
     this.buildMenu();
   }
@@ -209,7 +222,8 @@ export default class SessionSelectScene extends Phaser.Scene {
     if (this.confirmed) return;
     this.confirmed = true;
     if (slot.newJourney) {
-      this.board.lift(() => this.scene.start('CharacterSelectScene', { seamless: true }));
+      const full = this.slots.length >= SLOTS;
+      this.board.lift(() => this.scene.start('CharacterSelectScene', { seamless: true, full }));
       return;
     }
     this.board.lift();
@@ -225,5 +239,14 @@ export default class SessionSelectScene extends Phaser.Scene {
       clock.seconds = decodeProgress(session.checkpoint).seconds;
       this.scene.start(session.currentScene);
     });
+  }
+
+  // the traveler chosen before room was made: they set out on a new journey
+  setOutFor() {
+    const travelerId = this.roomFor;
+    this.roomFor = null;
+    this.confirmed = true;
+    this.board.lift();
+    setOut(this, travelerId);
   }
 }

@@ -57,7 +57,7 @@ export const fullscreenWorks = typeof document !== 'undefined' && !!(document.fu
 export const standalone = typeof window !== 'undefined' &&
   (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
 
-const PLAYING = ['MorningScene', 'ForestScene', 'EndingScene'];
+const PLAYING = ['MorningScene', 'ForestScene', 'EndingScene', 'KnightScene'];
 const ASKED_FOR = 2500;          // how long a button the game asked for stays up after it stops asking (ms)
 
 export function setupTouch(game) {
@@ -128,10 +128,12 @@ export function setupTouch(game) {
   // the ones that come when they're asked for
   const asked = {
     shift: cap('shift', 'go slowly', 'pad-key--asked'),
+    down: cap('down', 'sit', 'pad-key--asked'),
     x: cap('x', 'run', 'pad-key--asked'),
     i: cap('i', 'open your bag', 'pad-key--asked pad-key--top')
   };
   holdable(asked.shift, 'shift');
+  holdable(asked.down, 'down');
   holdable(asked.x, 'x');
   holdable(asked.i, 'i');
   holdable(cap('esc', 'pause', 'pad-key--top'), 'esc');

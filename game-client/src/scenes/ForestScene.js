@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { game } from '../services/game.js';
 import { makeCat, updateCatFollow } from '../characters/cat.js';
-import { FOREST_SCALE, FEET, setTravelerBody } from '../characters/lpc.js';
+import { FEET, setTravelerBody, worldScale, jumpSnap } from '../characters/lpc.js';
+import { KNIGHT, knightEyes } from '../characters/knight.js';
 import { HORSE_BACK } from '../characters/animals.js';
 import { FLAGS, tickClock, encodeProgress, decodeProgress } from '../services/progress.js';
 import FoxCubPuzzle from '../puzzles/foxCub.js';
@@ -72,10 +73,12 @@ export default class ForestScene extends Phaser.Scene {
     this.boardwalk = new Boardwalk(this);
     this.windfall = new Windfall(this);
     this.walks = new Walks(this);
+    // how big whoever's walking is drawn (the knight stands taller)
+    this.travelerScale = worldScale(this.registry.get('playAs') || 'lpc-khatira');
     // where the sprite's centre sits when the traveler stands on the ground
-    this.standY = this.groundY - FEET * FOREST_SCALE - 4;
+    this.standY = this.groundY - FEET * this.travelerScale - 4;
     // riding: how far the drawing is lifted so the traveler's seat rests on the horse's back
-    this.rideLift = Math.round(HORSE_BACK * ART - 7 - 13 * FOREST_SCALE);
+    this.rideLift = Math.round(HORSE_BACK * ART - 7 - 13 * this.travelerScale);
 
     // ── landmark positions ──
     this.lakeCenterX = along(1980);
@@ -375,9 +378,17 @@ export default class ForestScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true);
     this.player.setDragX(800);
     this.player.setMaxVelocity(220, 700);
-    this.player.setScale(FOREST_SCALE);
+    this.player.setScale(this.travelerScale);
     setTravelerBody(this.player);
     this.player.setDepth(10);
+    // the knight's eyes glow in the dark of his helm, however dark it gets
+    if (this.characterId === KNIGHT) knightEyes(this, this.player);
+    // a quicker jump to the same height (see jumpSnap): he falls faster, and
+    // every push upward below is that much stronger
+    this.snap = jumpSnap(this.characterId);
+    this.player.body.setGravityY(this.physics.world.gravity.y * (this.snap ** 2 - 1));
+    this.fallCap = 700 * this.snap;                           // (or the biggest bounces would be cut short)
+    this.player.setMaxVelocity(220, this.fallCap);
     this.physics.add.collider(this.player, this.platforms);
     this.hills.hold(this.player.body);
 
@@ -482,7 +493,7 @@ export default class ForestScene extends Phaser.Scene {
         // ground spring: walk straight past it; hop and drop onto it to start the climb
         this.physics.add.overlap(this.player, pad, () => {
           if (this.player.body.velocity.y > 40) {
-            this.player.setVelocityY(power);
+            this.player.setVelocityY(power * this.snap);
             play(this, 'bounce');
             this.tweens.add({ targets: m, scaleY: { from: m.scaleY, to: m.scaleY * 0.65 }, duration: 90, yoyo: true });
           }
@@ -545,7 +556,7 @@ export default class ForestScene extends Phaser.Scene {
       // hitting from below or the side just passes — no flatten, no fall-through.
       const fromAbove = player.body.velocity.y >= 0 && player.body.bottom <= pad.body.top + 24;
       if (fromAbove) {
-        player.setVelocityY(pad.bouncePower);
+        player.setVelocityY(pad.bouncePower * this.snap);
         play(this, 'bounce');
         this.tweens.add({ targets: pad.bounceMush, scaleY: { from: pad.bounceMush.scaleY, to: pad.bounceMush.scaleY * 0.65 }, duration: 90, yoyo: true });
       }
@@ -1406,9 +1417,9 @@ export default class ForestScene extends Phaser.Scene {
       if (this.player.anims.currentAnim?.key !== `${this.characterId}-jump`) this.player.play(`${this.characterId}-jump`);
     }
     // you jump; the horse doesn't (on its back, up does nothing)
-    if (jump && onGround && !this.resting && !this.riding && !this.catRope.pulling) this.player.setVelocityY(this.boardwalk.jump(-340));
+    if (jump && onGround && !this.resting && !this.riding && !this.catRope.pulling) this.player.setVelocityY(this.boardwalk.jump(-340) * this.snap);
     // the river bed sits lower than the banks — the horse steps up and out by itself
-    if (wading && onGround && (this.player.body.blocked.left || this.player.body.blocked.right)) this.player.setVelocityY(-300);
+    if (wading && onGround && (this.player.body.blocked.left || this.player.body.blocked.right)) this.player.setVelocityY(-300 * this.snap);
 
     // ── riding: horse moves under the player ──
     // ── tall-grass gate ──
@@ -1488,8 +1499,8 @@ export default class ForestScene extends Phaser.Scene {
       this.catRope.lap(this.catSprite);
     } else if (this.carryingCat) {
       // held in your arms — the only way it's coming down from the cliff
-      this.catSprite.x = this.player.x + (this.player.flipX ? -7 : 7) * FOREST_SCALE;
-      this.catSprite.y = this.player.y + 21 * FOREST_SCALE;
+      this.catSprite.x = this.player.x + (this.player.flipX ? -7 : 7) * this.travelerScale;
+      this.catSprite.y = this.player.y + 21 * this.travelerScale;
       this.catSprite.setFlipX(!this.player.flipX);
     } else if (this.catFollowing && !this.catSprite.leaping) {
       // it follows you on the ground, and where you had to jump, it jumps
