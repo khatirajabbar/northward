@@ -8,8 +8,9 @@
 //   left thumb   one pad for walking: hold its left half to go left, its right
 //                half to go right (slide across it without lifting)
 //   right thumb  jump, and E
-//   when asked   shift (slowly), X (run) and the bag come up beside them only
-//                while the game's hint is asking for them, and a little after
+//   when asked   shift (slowly), X (run) and the bag come up beside them, and ↓
+//                above the walking pad, only while the game's hint is asking
+//                for them, and a little after
 //   top corner   pause
 //
 // The menus need none of this: their planks and notes take a tap already, and
@@ -128,10 +129,12 @@ export function setupTouch(game) {
   // the ones that come when they're asked for
   const asked = {
     shift: cap('shift', 'go slowly', 'pad-key--asked'),
+    down: cap('down', 'down', 'pad-key--asked'),
     x: cap('x', 'run', 'pad-key--asked'),
     i: cap('i', 'open your bag', 'pad-key--asked pad-key--top')
   };
   holdable(asked.shift, 'shift');
+  holdable(asked.down, 'down');
   holdable(asked.x, 'x');
   holdable(asked.i, 'i');
   holdable(cap('esc', 'pause', 'pad-key--top'), 'esc');
