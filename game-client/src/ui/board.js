@@ -7,7 +7,7 @@ import { tapKey } from './touch.js';
 // game's menus are written on these, the same board the sign-in form is on
 // (index.html / style.css draw that one; tools/ui-art.mjs draws the wood).
 //
-// Its art is six planks (or eight, for a longer menu): the top one takes a
+// Its art is six planks (or eight or nine, for a longer menu): the top one takes a
 // heading, and a menu puts one choice on each plank below it.
 const P = 3;                                             // the board's art is shown at 3x
 export const BOARD = { w: 156, plank: 22, planks: 6 };   // the wood, in its own pixels
