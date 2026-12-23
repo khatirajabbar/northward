@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import Wake from "@/components/Wake";
+import { SITE } from "@/lib/site";
 
 // one typeface for everything: light, round and open. the file is kept in the
 // project (fonts/), so the site never waits on someone else's server for it
@@ -15,9 +16,15 @@ const serif = localFont({ src: "./fonts/instrument-serif.woff2", weight: "400", 
 const gothic = localFont({ src: "./fonts/unifrakturmaguntia.woff2", weight: "400", variable: "--font-gothic", preload: false });
 const pixel = localFont({ src: "./fonts/pixelify-sans.woff2", weight: "400", variable: "--font-pixel", preload: false });
 
+const ABOUT = "A quiet adventure through a Swedish forest. Plays in your browser: no download, no account.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE),
   title: { default: "northward", template: "%s — northward" },
-  description: "A quiet adventure through a Swedish forest. Plays in your browser.",
+  description: ABOUT,
+  // what's shown when someone shares the link (the picture is app/opengraph-image.png)
+  openGraph: { type: "website", siteName: "northward", locale: "en_GB" },
+  twitter: { card: "summary_large_image" },
   // kept on a phone's home screen (app/manifest.ts), it opens without the browser's bars
   appleWebApp: { capable: true, title: "northward", statusBarStyle: "black" },
 };

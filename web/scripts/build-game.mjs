@@ -14,6 +14,14 @@ const game = path.resolve(web, "../game-client");
 const out = path.join(web, "public/game");
 const run = (command) => execSync(command, { cwd: game, stdio: "inherit" });
 
+// the site is built with the leaderboard already on its page (src/lib/board.ts).
+// published, the board may be asleep: knock, and wait for it to wake. If it
+// doesn't, the site is built all the same, and asks again later
+if (process.env.LEADERBOARD_URL) {
+  console.log("waking the leaderboard");
+  await fetch(`${process.env.LEADERBOARD_URL}/health`, { signal: AbortSignal.timeout(75_000) }).catch(() => console.log("it's still asleep; going on without it"));
+}
+
 if (!fs.existsSync(path.join(game, "node_modules"))) run("npm ci");
 run(`npx vite build --base /game/ --outDir "${out}" --emptyOutDir`);
 console.log("the game is built into public/game");

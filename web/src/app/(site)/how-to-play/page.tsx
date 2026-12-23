@@ -3,7 +3,10 @@ import Link from "next/link";
 import Shuffle from "@/components/Shuffle";
 import Path from "@/components/Path";
 
-export const metadata: Metadata = { title: "how to play" };
+export const metadata: Metadata = {
+  title: "how to play",
+  description: "walk. stop. help. The keys, a few things good to know, and how to play it on a phone.",
+};
 
 const KEYS = [
   { caps: ["←", "→", "a", "d"], what: "walk. north is to the right." },
@@ -20,7 +23,10 @@ const KEYS = [
 const NOTES = [
   { title: "you can't lose.", text: "nothing in the forest can hurt you." },
   { title: "torches remember.", text: "each torch you light keeps your place. leave when you like and carry on another day." },
+  { title: "and take you back.", text: "stuck, or want another try? the pause menu can put you back at the last torch you lit. what you've done stays done." },
   { title: "helping is a choice.", text: "most of what needs you, you can walk straight past. the forest counts the times you didn't." },
+  { title: "go gently.", text: "the small ones notice how you come. hurry and they're off. walk slowly, or stand still a while, and they stay." },
+  { title: "a picture to keep.", text: "at the end of the road there's a postcard of your day, with everyone you stopped for on it. keep it, or send it to someone." },
 ];
 
 export default function HowToPlay() {

@@ -172,6 +172,34 @@ a, button { transition: color 0.2s, text-shadow 0.5s; }
 .plain { font-size: 1rem; color: var(--grey); }
 .plain:hover { color: var(--white); text-shadow: var(--glow); }
 
+/* the window, and the bird on its sill (AtTheWindow.tsx): beside the sentence
+   where there's room for it, and small, under the way in, where there isn't */
+.window { position: relative; width: 7.5rem; aspect-ratio: 3 / 4; margin: 1rem 0 0.5rem 0.75rem; --bird: 2.4rem; --sill: 0.75rem; }
+@media (min-width: 1011px) and (min-height: 560px) {
+  .home { position: relative; }
+  .window { position: absolute; right: clamp(5rem, 13vw, 15rem); top: 50%; width: clamp(11rem, 16vw, 16rem); margin: 0; translate: 0 -54%; --bird: 4.5rem; --sill: 1.25rem; }
+}
+.window__frame { position: absolute; inset: 0; border: 1px solid var(--line-strong); }
+.window__frame::before, .window__frame::after { content: ""; position: absolute; background: var(--line); }
+.window__frame::before { left: 50%; top: 0; bottom: 0; width: 1px; }
+.window__frame::after { top: 38%; left: 0; right: 0; height: 1px; }
+.window__sill { position: absolute; left: calc(-1 * var(--sill)); right: calc(-1 * var(--sill)); bottom: -0.5rem; height: 0.5rem; background: var(--black); border: 1px solid var(--line-strong); }
+.window__bird { transform-origin: 50% 100%; position: absolute; left: 56%; bottom: 0; width: var(--bird); line-height: 0; }
+.window__bird svg { width: 100%; height: auto; overflow: visible; fill: var(--white); }
+.window__fold { fill: none; stroke: var(--black); stroke-width: 1.5; }
+.window__legs { stroke: var(--white); stroke-width: 1.5; }
+.window__bird svg { transform-origin: 55% 95%; animation: bird-looks 6s steps(1) infinite; }
+@keyframes bird-looks { 0%, 100% { transform: none; } 46% { transform: rotate(-5deg); } 54% { transform: rotate(-5deg) translateY(-3px); } 57% { transform: rotate(-5deg); } 72% { transform: none; } }
+.window__bird.is-hopping { animation: bird-hop 0.62s both; }
+/* down a little, up, down, and one smaller one after it */
+@keyframes bird-hop {
+  0%, 100% { transform: none; }
+  12% { transform: scale(1.05, 0.9); }
+  36% { transform: translateY(-1.15rem) scale(0.98, 1.03); animation-timing-function: ease-in; }
+  60% { transform: scale(1.04, 0.93); animation-timing-function: ease-out; }
+  78% { transform: translateY(-0.35rem); animation-timing-function: ease-in; }
+}
+
 /* ── a thin box you can press ── */
 
 .box { display: inline-flex; align-items: center; justify-content: space-between; gap: 3rem; min-width: 12rem; padding: 0.8rem 1rem; border: 1px solid var(--line-strong); font-size: 1rem; text-transform: lowercase; transition: background 0.12s, color 0.12s, border-color 0.12s, box-shadow 0.5s; }
@@ -194,7 +222,7 @@ a, button { transition: color 0.2s, text-shadow 0.5s; }
 .keys__caps { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .key { display: inline-block; min-width: 1.9rem; text-align: center; border: 1px solid var(--line-strong); padding: 0.15rem 0.5rem; font-size: 0.8125rem; text-transform: lowercase; }
 .keys__item p { color: var(--grey); font-size: 0.875rem; }
-.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: clamp(1.5rem, 4vw, 4rem); }
+.notes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: clamp(1.75rem, 4vw, 4rem); }
 .note { display: grid; gap: 0.5rem; align-content: start; }
 .note p { color: var(--grey); font-size: 0.875rem; }
 /* numbered steps inside a note (how to play: on an iphone) */
@@ -208,6 +236,7 @@ a, button { transition: color 0.2s, text-shadow 0.5s; }
 .board td { padding: 0.7rem 0.25rem; border-bottom: 1px solid var(--line); }
 .board .num { text-align: right; font-variant-numeric: tabular-nums; }
 .board__rank { width: 3rem; color: var(--grey); font-variant-numeric: tabular-nums; }
+.board__who { overflow-wrap: anywhere; }
 .board__quiet { color: var(--grey); }
 .board__empty { border: 1px solid var(--line); padding: 1.5rem 1.1rem; color: var(--grey); font-size: 0.875rem; }
 @media (max-width: 860px) { .board .hide-small { display: none; } }

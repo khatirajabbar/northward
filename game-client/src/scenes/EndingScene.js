@@ -2,11 +2,14 @@ import Phaser from 'phaser';
 import { leaderboard, formatTime } from '../services/leaderboard.js';
 import { auth, titleScene } from '../services/auth.js';
 import { game } from '../services/game.js';
+import { hjalmar } from '../services/hjalmar.js';
+import { KNIGHT } from '../characters/knight.js';
 import { makeCat, updateCatFollow } from '../characters/cat.js';
 import { FOREST_SCALE, FEET, setTravelerBody } from '../characters/lpc.js';
 import { FLAGS, clock, tickClock, decodeProgress } from '../services/progress.js';
 import { CREDITS } from '../credits.js';
 import Guide, { INK, CREAM } from '../ui/guide.js';
+import { showPostcard } from '../ui/postcard.js';
 import { play, bed, level, fade, steps, nearness } from '../audio/sound.js';
 import { speak, warmVoice } from '../audio/voice.js';
 
@@ -78,6 +81,9 @@ export default class EndingScene extends Phaser.Scene {
     this.figureMood = null;
     this.canLeave = false;
     this.offered = false;
+    this.newTraveler = false;     // the road's been walked for the first time: Hjalmar is waiting after the credits
+    this.canMeet = false;
+    this.meeting = false;
     this.busy = false;
     this.walkSpeed = 220;
     this.dialogueActive = false;
@@ -391,6 +397,7 @@ export default class EndingScene extends Phaser.Scene {
     // a press of E is used up the frame it happens, and does one thing: left
     // waiting, it would do the next thing you came near by itself
     let pressedE = Phaser.Input.Keyboard.JustDown(this.keyE);
+    if (this.canMeet && (pressedE || Phaser.Input.Keyboard.JustDown(this.keyEnter))) { pressedE = false; this.meetHim(); }
     if (this.canLeave && (pressedE || Phaser.Input.Keyboard.JustDown(this.keyEnter))) { pressedE = false; this.returnToTitle(); }
 
     const px = this.player.x;
@@ -762,6 +769,10 @@ export default class EndingScene extends Phaser.Scene {
     if (auth.isAuthenticated()) this.submitKindnessScore().catch((err) => console.error('could not submit kindness score:', err.message));
     const sessionId = this.registry.get('sessionId');
     if (sessionId) game.completeSession(sessionId).catch((err) => console.warn('could not complete session:', err.message));
+    // the road walked to its end: Hjalmar is waiting. the first time, he's there
+    // once the credits are done (see waiting)
+    this.newTraveler = !hjalmar.has() || !hjalmar.seen();
+    hjalmar.unlock().catch((err) => console.warn('could not give hjalmar to the account:', err.message));
     // you walk on home, and the view stays behind with the fire
     this.walkingHome = true;
     const cam = this.cameras.main;
@@ -802,7 +813,10 @@ export default class EndingScene extends Phaser.Scene {
       foot: `♥ kindness ${this.finalKindness}   ·   time ${Number(hours) * 60 + Number(minutes)}:${seconds}`,
       okay: 'continue',
       dim: 0.1
-    }, () => this.showCredits());
+    }, () => showPostcard(this, {
+      flags, cat: did(FLAGS.cat), you: this.characterId, them: this.companionId,
+      kindness: this.finalKindness, time: `${Number(hours) * 60 + Number(minutes)}:${seconds}`
+    }, () => this.showCredits()));
   }
 
   // the title and the credits, written over the field with the fire still going
@@ -853,9 +867,92 @@ export default class EndingScene extends Phaser.Scene {
       return;
     }
     this.leaving = true;
+    // (signed in just now, at the board: the account has the knight too)
+    if (auth.isAuthenticated()) hjalmar.give().catch((err) => console.warn('could not give hjalmar to the account:', err.message));
     bed(this, {}, 900);                          // everything goes quiet with the picture
     this.cameras.main.fadeOut(900, 0, 0, 0);
-    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start(titleScene()));
+    this.cameras.main.once('camerafadeoutcomplete', () => {
+      if (this.newTraveler) this.waiting();
+      else this.scene.start(titleScene());
+    });
+  }
+
+  // The first time the road has been walked to its end: in the dark after it,
+  // with snow coming down, someone else has been waiting. His eyes first, then
+  // the rest of him. Choose him, and his own road begins (KnightScene)
+  waiting() {
+    const { W, H } = this;
+    const card = (thing, depth) => thing.setScrollFactor(0).setDepth(200 + depth);
+    hjalmar.see();
+    card(this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0, 0), 0);               // (black, like the page round the game: no edges)
+    const feetY = H - 150;
+    this.patchOfSnow();
+    const snow = card(this.add.image(W / 2, feetY - 21, 'snow-patch').setOrigin(0.5, 0).setScale(3).setAlpha(0), 1);
+    // the snow, coming down slowly; nearer flakes a little bigger, brighter and quicker
+    for (let i = 0; i < 80; i++) {
+      const near = Math.random();
+      const size = near > 0.75 ? 3 : 2;
+      const flake = card(this.add.rectangle(Math.random() * W, Math.random() * H, size, size, 0xdfe7f2, 0.15 + near * 0.5), near > 0.75 ? 5 : 2);
+      const speed = 18 + near * 40;
+      const fall = () => {
+        const way = H + 10 - flake.y;
+        this.tweens.add({ targets: flake, y: H + 10, x: flake.x - way * 0.15, duration: way / speed * 1000,
+          onComplete: () => { flake.setPosition(Math.random() * (W + 120), -10); fall(); } });
+      };
+      fall();
+    }
+    // him: dim in the night, as everything is, but for his eyes
+    const knight = card(this.add.sprite(W / 2, feetY, `${KNIGHT}-idle-sheet`, 26).setOrigin(0.5, 1).setScale(4.5)
+      .setTint(0x56607a).setAlpha(0), 3);
+    const eyes = card(this.add.sprite(W / 2, feetY, `${KNIGHT}-glow-idle-sheet`, 26).setOrigin(0.5, 1).setScale(4.5).setAlpha(0), 4);
+    knight.on('animationupdate', (anim, frame) => eyes.setFrame(frame.textureFrame));
+    knight.play(`${KNIGHT}-front`);
+    const words = card(this.guide.text(0, 132, 'a new traveler is waiting', { size: 4 }).setAlpha(0), 6);
+    words.setX(Math.round((W - words.width) / 2));
+
+    this.cameras.main.fadeIn(700, 0, 0, 0);
+    bed(this, { 'amb-wind': 0.4 }, 3000);
+    this.tweens.add({ targets: eyes, alpha: 1, duration: 1400, delay: 1000 });
+    this.tweens.add({ targets: [knight, snow], alpha: 1, duration: 2600, delay: 2600, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: words, alpha: 1, duration: 1200, delay: 4600 });
+    this.time.delayedCall(6200, () => {
+      const { parts, width } = this.guide.keyRow(['e'], 'meet him', 2);
+      const go = card(this.add.container(Math.round(W / 2 - width / 2), H - 30, parts), 6);
+      this.tweens.add({ targets: go, alpha: 0.45, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' });
+      this.input.once('pointerdown', () => this.meetHim());
+      this.canMeet = true;
+    });
+  }
+
+  // the little of the snow you can see where he's stood: brightest at his feet,
+  // and gone into the dark a few steps either side (dithered, so it goes softly)
+  patchOfSnow() {
+    if (this.textures.exists('snow-patch')) return;
+    const PW = 170, PH = 30, TONES = ['#0b0f17', '#121824', '#1a2231', '#243043'];
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const patch = this.textures.createCanvas('snow-patch', PW, PH);
+    const ctx = patch.getContext();
+    for (let x = 0; x < PW; x++) {
+      const out = Math.abs(x - PW / 2 + 0.5) / (PW / 2);                             // 0 at his feet, 1 at the ends
+      const top = Math.round(3 + out * out * 5 + Math.sin(x * 0.21) + Math.sin(x * 0.083 + 2));
+      for (let y = Math.max(0, top); y < PH; y++) {
+        const down = (y - top) / (PH - top);
+        const light = Math.max(0, 1 - out * out - down * 0.95) * TONES.length;
+        const tone = Math.floor(light + (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16) - 1;
+        if (tone < 0) continue;
+        ctx.fillStyle = TONES[Math.min(tone, TONES.length - 1)];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    patch.refresh();
+  }
+
+  meetHim() {
+    if (this.meeting) return;
+    this.meeting = true;
+    bed(this, {}, 900);
+    this.cameras.main.fadeOut(900, 0, 0, 0);
+    this.cameras.main.once('camerafadeoutcomplete', () => this.scene.start('CharacterSelectScene', { meet: true }));
   }
 
   submitKindnessScore() {

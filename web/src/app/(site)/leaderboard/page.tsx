@@ -4,7 +4,10 @@ import Arrivals from "@/components/Arrivals";
 import Board, { BoardWaiting } from "@/components/Board";
 import Path from "@/components/Path";
 
-export const metadata: Metadata = { title: "leaderboard" };
+export const metadata: Metadata = {
+  title: "leaderboard",
+  description: "Everyone who reached the end of the road: the kindest, and the quickest.",
+};
 
 export default function Leaderboard() {
   return (
@@ -21,7 +24,7 @@ export default function Leaderboard() {
             <span className="label">01 / the kindest</span>
           </div>
           <Suspense fallback={<BoardWaiting rows={8} />}>
-            <Board by="scores" limit={20} dates />
+            <Board by="scores" limit={20} />
           </Suspense>
         </div>
         <div className="part" id="quickest">
@@ -29,7 +32,7 @@ export default function Leaderboard() {
             <span className="label">02 / the quickest</span>
           </div>
           <Suspense fallback={<BoardWaiting rows={8} />}>
-            <Board by="times" limit={20} dates />
+            <Board by="times" limit={20} />
           </Suspense>
         </div>
       </div>

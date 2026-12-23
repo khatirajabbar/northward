@@ -58,7 +58,7 @@ export const fullscreenWorks = typeof document !== 'undefined' && !!(document.fu
 export const standalone = typeof window !== 'undefined' &&
   (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true);
 
-const PLAYING = ['MorningScene', 'ForestScene', 'EndingScene'];
+const PLAYING = ['MorningScene', 'ForestScene', 'EndingScene', 'KnightScene'];
 const ASKED_FOR = 2500;          // how long a button the game asked for stays up after it stops asking (ms)
 
 export function setupTouch(game) {

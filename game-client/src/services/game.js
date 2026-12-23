@@ -75,6 +75,12 @@ export const game = {
     return request('/api/playercharacter', 'POST', { characterType, customName });
   },
 
+  // Hjalmar, once the road's been walked: the account's knight traveler (the
+  // service makes him locked) is unlocked. see services/hjalmar.js
+  unlockKnight() {
+    return request('/api/playercharacter/unlock-knight', 'PATCH');
+  },
+
   // the journeys list waits for any save still on its way, so it always shows
   // where you really got to (save & quit goes straight to this list)
   async getSessions() {

@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { Img, mix, rng, sheet } from './pixel.mjs';
 import { C } from './palette.mjs';
 import { spruce, birch, scotsPine, oak, bush, leafClump, bareTree } from './trees.mjs';
-import { horse, foal, cat, rabbit, bird, doe, fawn, stag, moose, squirrel, duck, duckling, turtle, fish, owlet, tawny, bee, BEE_FUR } from './animals.mjs';
+import { horse, foal, cat, rabbit, bird, doe, doeFar, fawn, fox, badger, bullfinch, stag, moose, squirrel, tit, butterfly, frog, duck, duckling, turtle, fish, owlet, tawny, bee, BEE_FUR } from './animals.mjs';
 
 const W = 640, H = 360;
 const GROUND = 330;            // art y of the ground line (660 on screen)
@@ -50,16 +50,19 @@ function sky() {
       img.put(x, y, c);
     }
   }
-  const cloud = (cx, cy, len, tone) => {
-    img.ellipse(cx, cy, len, 3, tone[0]);
-    img.ellipse(cx - len * 0.25, cy - 2, len * 0.5, 2.6, tone[0]);
-    img.ellipse(cx + len * 0.2, cy - 1.5, len * 0.4, 2.2, tone[0]);
-    img.ellipse(cx + len * 0.1, cy + 2, len * 0.8, 1.4, tone[1]);
-  };
-  cloud(120, 46, 60, [0xdcebea, 0xb9d3d8]);
-  cloud(420, 30, 46, [0xd2e5e8, 0xa9c8d2]);
-  cloud(540, 92, 70, [0xe9f0e2, 0xcadccf]);
-  cloud(260, 110, 48, [0xeef2e0, 0xd5e2cc]);
+  return img;
+}
+
+// the clouds in it: long and thin, each a piece of its own so it can drift
+// (src/world/clouds.js). the lower ones are warmer, being nearer the horizon
+function cloud(len, tone, top = 0) {
+  const w = Math.ceil(len * 2 + 4), img = new Img(w, 14);
+  const cx = w / 2, cy = 8;
+  img.ellipse(cx, cy, len, 3, tone[0]);
+  img.ellipse(cx - len * 0.25, cy - 2, len * 0.5, 2.6, tone[0]);
+  img.ellipse(cx + len * 0.2, cy - 1.5, len * 0.4, 2.2, tone[0]);
+  if (top) img.ellipse(cx - len * 0.1, cy - 4, len * 0.22, 2.4, tone[0]);
+  img.ellipse(cx + len * 0.1, cy + 2, len * 0.8, 1.4, tone[1]);
   return img;
 }
 
@@ -1410,6 +1413,8 @@ export function buildAll() {
   const rnd = rng(3);
   const sprites = {
     sky: sky(),
+    'cloud-a': cloud(60, [0xdcebea, 0xb9d3d8]), 'cloud-b': cloud(46, [0xd2e5e8, 0xa9c8d2], 1),
+    'cloud-c': cloud(70, [0xe9f0e2, 0xcadccf], 1), 'cloud-d': cloud(48, [0xeef2e0, 0xd5e2cc]),
     ...layers(),
     ground: ground(),
     fringe: fringe(),
@@ -1436,7 +1441,14 @@ export function buildAll() {
     water: water(), torch: torch(), flame: flame(),
     // the animals (sprite sheets — frame sizes are in tools/animals.mjs)
     horse: horse('chestnut'), 'horse-grey': horse('grey'), 'horse-dark': horse('dark'), foal: foal(),
-    cat: cat(), rabbit: rabbit(), bird: bird(), doe: doe(), fawn: fawn(), stag: stag(), squirrel: squirrel(),
+    cat: cat(), rabbit: rabbit(), bird: bird(), doe: doe(), 'doe-far': doeFar(), fawn: fawn(), stag: stag(), squirrel: squirrel(),
+    // the fox that goes through the ice on Hjalmar's road, and the bullfinches in his storm
+    fox: fox(), bullfinch: bullfinch(false), 'bullfinch-hen': bullfinch(true),
+    // the old blind badger, the one that doesn't run from him
+    badger: badger(),
+    // who else is about on the road
+    tit: tit(), 'butterfly-a': butterfly(0xf6efdd, 0xb9a98c), 'butterfly-b': butterfly(0xe9a13f, 0x7a4520),
+    'butterfly-c': butterfly(0x8fb4dd, 0x4d6c9c), frog: frog(),
     // the moose, and the young spruce you hide from it in
     moose: moose(), thicket: thicket(),
     duck: duck(), duckling: duckling(), 'fallen-log': fallenLog(), turtle: turtle(), bee: bee(),

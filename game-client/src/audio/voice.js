@@ -1,7 +1,8 @@
 // The travelers' voices, in the game. Every thought on the line at the foot of
 // the screen (guide.say), and every line of the talk at the end, is said aloud
 // by whoever is thinking or saying it — if it's been recorded (tools/voices.mjs).
-// A line with no recording yet is simply read, as before.
+// Hjalmar too, on his road: the few things he says. A line with no recording
+// yet is simply read, as before.
 //
 // One voice at a time. A new thought waits a moment for the last to finish,
 // then takes over, the last one fading out (ui/guide.js); a voice carries on

@@ -21,6 +21,9 @@ import { stretch } from '../world/road.js';
 import { play } from '../audio/sound.js';
 import { FOREST_SCALE } from '../characters/lpc.js';
 
+// how big whoever's walking is drawn: what's in their hands goes where their hands are
+const size = (scene) => scene.travelerScale || FOREST_SCALE;
+
 const ART = 2;                 // the forest's art is shown at 2x
 const TREE = 330;              // where the tree is, in from the start of its stretch (on the rise)
 const CART_AT = 90;            // where the cart is left, at the bottom of the rise
@@ -227,7 +230,7 @@ export default class OwlPuzzle {
   // bottom is, `ahead` how far in front of you
   carry(sprite, up, ahead = 9) {
     const player = this.scene.player, way = player.flipX ? -1 : 1;
-    sprite.setPosition(player.x + way * ahead * FOREST_SCALE, player.y + up * FOREST_SCALE);
+    sprite.setPosition(player.x + way * ahead * size(this.scene), player.y + up * size(this.scene));
   }
 
   // up into the hole it goes, and its mother comes to see

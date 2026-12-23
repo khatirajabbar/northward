@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
-import { FOREST_SCALE } from '../characters/lpc.js';
+import { worldScale } from '../characters/lpc.js';
 import { CREAM } from './guide.js';
 import { bed } from '../audio/sound.js';
+import Clouds from '../world/clouds.js';
 
 // The road north, early in the day, sliding slowly by: a traveler walking, and
 // a little way ahead of them the bird they are following, with the game's name
@@ -44,6 +45,7 @@ export default class Roadside {
     // ── sky, and the three lines of trees behind the road ──
     scene.cameras.main.setBackgroundColor('#6fa3bd');
     scene.add.image(0, 0, 'woods-sky').setOrigin(0, 0).setScale(ART).setDepth(-30);
+    this.clouds = new Clouds(scene);
     this.layers = [['woods-far', 0.1, -24], ['woods-mid', 0.22, -23], ['woods-near', 0.4, -22]].map(([key, factor, depth]) => {
       const layer = scene.add.tileSprite(0, 0, width, height, key).setOrigin(0, 0).setTileScale(ART, ART).setDepth(depth);
       layer.factor = factor;
@@ -80,7 +82,8 @@ export default class Roadside {
     });
 
     // ── the traveler, and the bird that flies north every morning ──
-    this.traveler = scene.add.sprite(310, groundY + 5, `${walk.traveler}-walk-sheet`).setOrigin(0.5, 1).setScale(FOREST_SCALE).setDepth(10);
+    this.traveler = scene.add.sprite(310, groundY, `${walk.traveler}-walk-sheet`).setOrigin(0.5, 1).setDepth(10);
+    this.size(walk.traveler);
     this.traveler.play(`${walk.traveler}-walk`);
     this.traveler.anims.timeScale = STROLL;
     this.bird = scene.add.sprite(0, 0, 'woods-bird').setScale(ART).setFlipX(true).setDepth(11).play('bird-fly');
@@ -114,9 +117,17 @@ export default class Roadside {
     if (id === walk.traveler) return;
     walk.traveler = id;
     const stride = this.traveler.anims.getProgress();
+    this.size(id);
     this.traveler.play(`${id}-walk`);
     this.traveler.anims.setProgress(stride);
     this.traveler.anims.timeScale = STROLL;
+  }
+
+  // as big as they are out in the world (the knight a head taller), feet on the road
+  // (an LPC frame's feet are 4 of its pixels up from the bottom)
+  size(id) {
+    const scale = worldScale(id);
+    this.traveler.setScale(scale).setY(this.groundY + 4 * scale);
   }
 
   // put everything where it is at this moment of the walk
@@ -144,6 +155,7 @@ export default class Roadside {
     const step = Math.min(delta, 50);
     walk.travel += 220 * STROLL * step / 1000;
     walk.time += step;
+    this.clouds.update(walk.travel, step);
     this.place();
   }
 }

@@ -15,6 +15,9 @@
 import { play } from '../audio/sound.js';
 import { FOREST_SCALE } from '../characters/lpc.js';
 
+// how big whoever's walking is drawn: what's in their hands goes where their hands are
+const size = (scene) => scene.travelerScale || FOREST_SCALE;
+
 const LOWER = 70;            // how fast the rope runs out while you hold ↓ (screen px a second)
 const OFF_THE_EDGE = 26;     // how far out from the rock face you hang (your feet against it)
 const SEAT_DROP = 24;        // how far below the lip you sit once you're over it
@@ -179,8 +182,8 @@ export default class CatRope {
   // behind your arms), looking at the rock as you are
   lap(cat) {
     const player = this.scene.player;
-    cat.x = player.x - 11 * FOREST_SCALE;
-    cat.y = player.y + 16 * FOREST_SCALE;
+    cat.x = player.x - 11 * size(this.scene);
+    cat.y = player.y + 16 * size(this.scene);
     cat.setFlipX(false).setDepth(9.6);
     if (cat.anims.currentAnim?.key !== 'cat-sit') cat.play('cat-sit');
   }
@@ -218,10 +221,10 @@ export default class CatRope {
     g.lineStyle(2, ROPE, 1);
     if (this.pulling) { this.drawPull(g, p, ground); return; }
     if (this.lowering) {
-      const hands = [Math.round(p.x - 9 * FOREST_SCALE), Math.round(p.y + 2 * FOREST_SCALE)];
+      const hands = [Math.round(p.x - 9 * size(this.scene)), Math.round(p.y + 2 * size(this.scene))];
       stroke(g, this.path(hands, hands));
       g.lineStyle(2, 0xcfa868, 1);
-      g.strokeEllipse(Math.round(p.x + 2), Math.round(p.y + 13 * FOREST_SCALE), 26, 8);   // the seat
+      g.strokeEllipse(Math.round(p.x + 2), Math.round(p.y + 13 * size(this.scene)), 26, 8);   // the seat
       return;
     }
     const endY = Math.round(ground - (ground - this.topY) * this.reeled);
@@ -231,7 +234,7 @@ export default class CatRope {
 
   drawPull(g, p, ground) {
     const dir = p.flipX ? -1 : 1;
-    const hands = [Math.round(p.x + dir * 10 * FOREST_SCALE), Math.round(p.y + 2 * FOREST_SCALE)];
+    const hands = [Math.round(p.x + dir * 10 * size(this.scene)), Math.round(p.y + 2 * size(this.scene))];
     const whole = this.path([this.edgeX + 8, ground], hands);
     const lip = whole.length - 3;                         // over the lip on the near side
     const rope = this.falling > 0

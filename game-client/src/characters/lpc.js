@@ -5,6 +5,22 @@ export const FOREST_SCALE = 1.25;  // out in the world (forest, ending)
 export const CABIN_SCALE = 1.5;    // indoors, against the cabin furniture
 export const FEET = 28;            // frame pixels from the sprite's centre down to the feet
 
+// how big each traveler is drawn out in the world: Hjalmar, the knight
+// (characters/knight.js), stands a head taller than the other two
+const WORLD_SCALE = { 'lpc-hjalmar': 1.5 };
+export function worldScale(characterId) {
+  return WORLD_SCALE[characterId] || FOREST_SCALE;
+}
+
+// how much quicker a traveler's jumps are, to the same height: the same jump
+// on someone a head taller looks slow and floaty, so the knight's is quicker
+// (it goes up this much faster and comes down as much faster again, so every
+// jump on the road still reaches exactly as high)
+const JUMP_SNAP = { 'lpc-hjalmar': 1.3 };
+export function jumpSnap(characterId) {
+  return JUMP_SNAP[characterId] || 1;
+}
+
 // The traveler's physics body out in the world: 20x34 on screen, standing on
 // the sprite's feet, whatever size the sprite is drawn — so the drawing can
 // grow without changing how the jumps, stones and mushrooms play. `lift`
@@ -15,11 +31,13 @@ export function setTravelerBody(sprite, lift = 0) {
   sprite.body.setOffset(32 - 10 / s, 60 - (34 - lift) / s);
 }
 
-export function loadLpcCharacter(scene, characterId) {
+// `folder`: where the sheets are, if not the character's own standard ones
+// (the knight with his sword on his back is the same knight, from another folder)
+export function loadLpcCharacter(scene, characterId, folder = `${characterId}/standard`) {
   // hurt.png is a single 13-frame row (832x64), not the usual 4-direction sheet
   const sheets = ['idle', 'walk', 'sit', 'jump', 'hurt', 'watering', 'slash', 'spellcast'];
   sheets.forEach((name) => {
-    scene.load.spritesheet(`${characterId}-${name}-sheet`, `assets/characters/${characterId}/standard/${name}.png`, {
+    scene.load.spritesheet(`${characterId}-${name}-sheet`, `assets/characters/${folder}/${name}.png`, {
       frameWidth: 64,
       frameHeight: 64
     });
@@ -73,6 +91,14 @@ export function createLpcAnims(scene, characterId) {
   scene.anims.create({
     key: `${characterId}-rest`,
     frames: [{ key: `${characterId}-sit-sheet`, frame: 40 }],
+    frameRate: 1,
+    repeat: -1
+  });
+
+  // sat down on the ground with his legs out in front of him (the knight, in the snow)
+  scene.anims.create({
+    key: `${characterId}-sit-out`,
+    frames: [{ key: `${characterId}-sit-sheet`, frame: 39 }],
     frameRate: 1,
     repeat: -1
   });

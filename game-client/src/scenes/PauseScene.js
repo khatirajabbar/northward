@@ -7,11 +7,15 @@ import { isOn, setOn } from '../audio/sound.js';
 import { stopSpeaking } from '../audio/voice.js';
 import { fullscreenWorks, standalone } from '../ui/touch.js';
 
-const MENU_ITEMS = ['resume', 'restart journey', 'full screen', 'music', 'sounds', 'save & quit', 'quit to title'];
+// in the forest, once you've lit a torch: back to it, instead of all the way back to the start
+const TORCH = 'back to the last torch';
+const MENU_ITEMS = ['resume', TORCH, 'restart journey', 'full screen', 'music', 'sounds', 'save & quit', 'quit to title'];
 // walking without an account there's nothing to save to: the same place in the
 // menu offers to sign in and keep the journey instead
 const KEEP = 'keep this journey';
-const STORY_SCENES = ['MorningScene', 'ForestScene', 'EndingScene'];
+const STORY_SCENES = ['MorningScene', 'ForestScene', 'EndingScene', 'KnightScene'];
+// Hjalmar's road is short and kept nowhere: nothing to save from it, and starting again is starting his road again
+const KNIGHTS_ROAD = 'KnightScene';
 
 // The game, stopped: a board let down over it with what you can do from here.
 export default class PauseScene extends Phaser.Scene {
@@ -28,10 +32,15 @@ export default class PauseScene extends Phaser.Scene {
 
     this.add.rectangle(0, 0, width, height, 0x0a0e12, 0.6).setOrigin(0, 0);
     stopSpeaking();                                                     // the voice stops with everything else
-    this.board = new Board(this, { x: Math.round(width / 2 - 241), y: 64, planks: 8 }).drop();
-    this.board.heading('paused');
+    const torchLit = this.caller === 'ForestScene' && !!this.scene.get('ForestScene').currentCheckpoint;
     this.items = MENU_ITEMS.map((item) => (item === 'save & quit' && !auth.isAuthenticated() ? KEEP : item))
-      .filter((item) => !(item === 'full screen' && standalone));          // (from a phone's home screen it's full screen already)
+      .filter((item) => !(item === TORCH && !torchLit))
+      .filter((item) => !(item === 'full screen' && standalone))           // (from a phone's home screen it's full screen already)
+      .filter((item) => !(this.caller === KNIGHTS_ROAD && (item === 'save & quit' || item === KEEP)));
+    // one choice to a plank, under the one with the heading: with all eight, a board of nine, hung a little higher to fit
+    const planks = this.items.length + 1 > 8 ? 9 : 8;
+    this.board = new Board(this, { x: Math.round(width / 2 - 241), y: planks === 9 ? 40 : 64, planks }).drop();
+    this.board.heading('paused');
     this.board.menu(this.items.map((label) => ({ label: this.labelFor(label), item: label })), (item) => this.confirm(item.item));
     // M works in here too: keep the lines on the board saying which they are
     const relabel = () => ['music', 'sounds'].forEach((item) => this.board.setRow(this.items.indexOf(item), this.labelFor(item)));
@@ -57,6 +66,7 @@ export default class PauseScene extends Phaser.Scene {
 
   confirm(item) {
     if (item === 'resume') { this.resumeCaller(); return; }
+    if (item === TORCH) { this.backToTorch(); return; }
     if (item === 'restart journey') { this.restartJourney(); return; }
     if (item === 'full screen') {
       if (fullscreenWorks) { this.scale.toggleFullscreen(); return; }
@@ -82,7 +92,21 @@ export default class PauseScene extends Phaser.Scene {
     this.scene.stop();
   }
 
+  // back to the last torch you lit, as if you'd saved the journey there and come back to it:
+  // what you've done stays done (and counted), what you were in the middle of starts
+  // again, and the clock carries on (the time since the torch isn't taken off)
+  backToTorch() {
+    this.scene.get('ForestScene').saveProgress();      // how things stand now: what the forest is built back from
+    STORY_SCENES.forEach((key) => this.scene.stop(key));
+    this.scene.start('ForestScene');
+  }
+
   restartJourney() {
+    if (this.caller === KNIGHTS_ROAD) {
+      STORY_SCENES.forEach((key) => this.scene.stop(key));
+      this.scene.start(KNIGHTS_ROAD);
+      return;
+    }
     this.registry.set('kindness', 0);
     this.registry.set('inventory', {});
     this.registry.remove('checkpoint');

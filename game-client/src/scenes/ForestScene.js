@@ -1,7 +1,8 @@
 import Phaser from 'phaser';
 import { game } from '../services/game.js';
 import { makeCat, updateCatFollow } from '../characters/cat.js';
-import { FOREST_SCALE, FEET, setTravelerBody } from '../characters/lpc.js';
+import { FEET, setTravelerBody, worldScale, jumpSnap } from '../characters/lpc.js';
+import { KNIGHT, knightEyes } from '../characters/knight.js';
 import { HORSE_BACK } from '../characters/animals.js';
 import { FLAGS, tickClock, encodeProgress, decodeProgress } from '../services/progress.js';
 import FoxCubPuzzle from '../puzzles/foxCub.js';
@@ -17,6 +18,11 @@ import FishPuzzle from '../puzzles/fish.js';
 import OwlPuzzle from '../puzzles/owl.js';
 import CatRope from '../puzzles/catRope.js';
 import Evening from '../world/evening.js';
+import Daylight from '../world/daylight.js';
+import Clouds from '../world/clouds.js';
+import Life from '../world/life.js';
+import Underfoot from '../world/underfoot.js';
+import Jump from '../characters/jump.js';
 import Hills from '../world/hills.js';
 import Gallop from '../world/gallop.js';
 import StoneStair from '../world/stoneStair.js';
@@ -36,6 +42,7 @@ const ART = 2;
 // something to jump it, and lands clear past it
 const CAT_ROOM = 30;
 const STONE_HALF = 20;      // half a stepping stone's top, where you (and the cat) can stand
+const LOOK_AHEAD = 110;     // how far the view leans the way you're walking
 const HORSE_TOP_STEP = 6;   // the furthest the horse walking after you goes in a frame
 
 // the same throws of the dice every time — for dressing a stretch of road by rule
@@ -72,10 +79,12 @@ export default class ForestScene extends Phaser.Scene {
     this.boardwalk = new Boardwalk(this);
     this.windfall = new Windfall(this);
     this.walks = new Walks(this);
+    // how big whoever's walking is drawn (the knight stands taller)
+    this.travelerScale = worldScale(this.registry.get('playAs') || 'lpc-khatira');
     // where the sprite's centre sits when the traveler stands on the ground
-    this.standY = this.groundY - FEET * FOREST_SCALE - 4;
+    this.standY = this.groundY - FEET * this.travelerScale - 4;
     // riding: how far the drawing is lifted so the traveler's seat rests on the horse's back
-    this.rideLift = Math.round(HORSE_BACK * ART - 7 - 13 * FOREST_SCALE);
+    this.rideLift = Math.round(HORSE_BACK * ART - 7 - 13 * this.travelerScale);
 
     // ── landmark positions ──
     this.lakeCenterX = along(1980);
@@ -98,6 +107,7 @@ export default class ForestScene extends Phaser.Scene {
     // you packed a bag before leaving home — a few things are already in it
     this.inventory = this.registry.get('inventory') || {};
     this.bagOpen = false;
+    this.lead = 0;
     // a little carrot field — a cluster you can harvest
     this.carrotXs = [820, 860, 900, 940, 980, 1020, 1060, 1100, 1140];
     this.carrotSprites = [];
@@ -168,6 +178,7 @@ export default class ForestScene extends Phaser.Scene {
     // their own speeds, the farthest slowest ──
     this.cameras.main.setBackgroundColor('#6fa3bd');
     this.add.image(0, 0, 'woods-sky').setOrigin(0, 0).setScale(ART).setScrollFactor(0).setDepth(-30);
+    this.clouds = new Clouds(this);
     this.bgLayers = [];
     const addLayer = (key, factor, depth) => {
       const ts = this.add.tileSprite(0, 0, width, height, key);
@@ -223,9 +234,15 @@ export default class ForestScene extends Phaser.Scene {
     // (trees) or 4-5 (undergrowth), behind the gameplay objects, and the
     // placements stay clear of the landmarks so nothing readable is covered.
     // `y` is given as if the road were flat; on a hill it's lifted to match ──
-    const prop = (key, x, depth, flip = false, y = this.groundY + 4) =>
-      this.add.image(x, y - (this.groundY - this.hills.surfaceAt(x)), `woods-${key}`)
+    this.underfoot = new Underfoot(this);
+    const birches = [];
+    const prop = (key, x, depth, flip = false, y = this.groundY + 4) => {
+      const thing = this.add.image(x, y - (this.groundY - this.hills.surfaceAt(x)), `woods-${key}`)
         .setOrigin(0.5, 1).setScale(ART).setDepth(depth).setFlipX(flip);
+      if (/^(tuft|flower|fern)/.test(key)) this.underfoot.add(thing);     // small enough to lean as you pass
+      if (key.startsWith('birch')) birches.push(x);
+      return thing;
+    };
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
     [[120, 'spruce-b'], [300, 'birch-a'], [470, 'spruce-a'], [700, 'pine-a'], [760, 'spruce-c'],
      [1230, 'birch-b'], [1400, 'spruce-a'], [1510, 'spruce-b'], [1790, 'birch-a'], [2150, 'spruce-a', true],
@@ -375,9 +392,18 @@ export default class ForestScene extends Phaser.Scene {
     this.player.setCollideWorldBounds(true);
     this.player.setDragX(800);
     this.player.setMaxVelocity(220, 700);
-    this.player.setScale(FOREST_SCALE);
+    this.player.setScale(this.travelerScale);
     setTravelerBody(this.player);
     this.player.setDepth(10);
+    // the knight's eyes glow in the dark of his helm, however dark it gets
+    if (this.characterId === KNIGHT) knightEyes(this, this.player);
+    // a quicker jump to the same height (see jumpSnap): he falls faster, and
+    // every push upward below is that much stronger
+    this.snap = jumpSnap(this.characterId);
+    this.player.body.setGravityY(this.physics.world.gravity.y * (this.snap ** 2 - 1));
+    this.fallCap = 700 * this.snap;                           // (or the biggest bounces would be cut short)
+    this.player.setMaxVelocity(220, this.fallCap);
+    this.jumping = new Jump();
     this.physics.add.collider(this.player, this.platforms);
     this.hills.hold(this.player.body);
 
@@ -482,7 +508,7 @@ export default class ForestScene extends Phaser.Scene {
         // ground spring: walk straight past it; hop and drop onto it to start the climb
         this.physics.add.overlap(this.player, pad, () => {
           if (this.player.body.velocity.y > 40) {
-            this.player.setVelocityY(power);
+            this.player.setVelocityY(power * this.snap);
             play(this, 'bounce');
             this.tweens.add({ targets: m, scaleY: { from: m.scaleY, to: m.scaleY * 0.65 }, duration: 90, yoyo: true });
           }
@@ -545,7 +571,7 @@ export default class ForestScene extends Phaser.Scene {
       // hitting from below or the side just passes — no flatten, no fall-through.
       const fromAbove = player.body.velocity.y >= 0 && player.body.bottom <= pad.body.top + 24;
       if (fromAbove) {
-        player.setVelocityY(pad.bouncePower);
+        player.setVelocityY(pad.bouncePower * this.snap);
         play(this, 'bounce');
         this.tweens.add({ targets: pad.bounceMush, scaleY: { from: pad.bounceMush.scaleY, to: pad.bounceMush.scaleY * 0.65 }, duration: 90, yoyo: true });
       }
@@ -736,6 +762,9 @@ export default class ForestScene extends Phaser.Scene {
     this.bridge = new BridgePuzzle(this, this.brookL, this.brookR);
     // ── and over all of that last stretch, evening falls ──
     this.evening = new Evening(this, this.stagX, this.brookR + 620);
+    // ── before it, the rest of the day; and who else is about on the road ──
+    this.daylight = new Daylight(this, 0, this.stagX);
+    this.life = new Life(this, birches);
 
     this.restoreProgress();
     this.windowBird.start(this.player.x);
@@ -1163,6 +1192,7 @@ export default class ForestScene extends Phaser.Scene {
       setTravelerBody(this.player);
     }
     const at = this.backTorchX();
+    this.jumping.forget();
     this.player.setVelocity(0, 0);
     this.player.setPosition(at, this.standY);
     // the cat comes back with you, a step behind, instead of racing the whole
@@ -1186,6 +1216,16 @@ export default class ForestScene extends Phaser.Scene {
       horse.anims.timeScale = 1;
       horse.play('horse-idle');
     }
+  }
+
+  // the view leans a little the way you're going, so you see more of what's
+  // coming than of what's behind; stood still, it comes slowly back to you
+  lookAhead() {
+    const speed = this.player.body.velocity.x, cam = this.cameras.main;
+    const want = Math.abs(speed) > 60 && !this.resting ? Math.sign(speed) * LOOK_AHEAD * Math.min(1, Math.abs(speed) / 200) : 0;
+    const ease = Math.min(1, this.game.loop.delta / (want ? 900 : 1600));
+    this.lead = (this.lead || 0) + (want - (this.lead || 0)) * ease;
+    cam.setFollowOffset(-this.lead, 0);
   }
 
   // record the torch you just passed as the active checkpoint and save,
@@ -1221,6 +1261,8 @@ export default class ForestScene extends Phaser.Scene {
     this.fish.update(px);
     this.owl.update(px);
     this.evening.update(px);
+    this.daylight.update(px, this.evening.t);
+    this.life.update(px, this.game.loop.delta);
     this.windowBird.update(px);
     this.stair.update(px);
     this.boardwalk.update(px);
@@ -1317,9 +1359,12 @@ export default class ForestScene extends Phaser.Scene {
     level(this, 'hooves', this.riding && onGround && vx > 20 ? 1 : 0);
     if (onGround && this.wasAirborne && !this.resting) play(this, 'land', { volume: 0.7 });
     this.wasAirborne = !onGround;
+    this.underfoot.update(this.player, this.game.loop.delta, onGround);
 
     // ── parallax ──
+    this.lookAhead();
     const camX = this.cameras.main.scrollX;
+    this.clouds.update(camX, this.game.loop.delta);
     this.bgLayers.forEach((l) => { l.tilePositionX = camX * l.parallaxFactor / l.tileScaleX; });
     // the rivers drift, a whole pixel at a time
     this.waters.forEach((w) => {
@@ -1406,9 +1451,10 @@ export default class ForestScene extends Phaser.Scene {
       if (this.player.anims.currentAnim?.key !== `${this.characterId}-jump`) this.player.play(`${this.characterId}-jump`);
     }
     // you jump; the horse doesn't (on its back, up does nothing)
-    if (jump && onGround && !this.resting && !this.riding && !this.catRope.pulling) this.player.setVelocityY(this.boardwalk.jump(-340));
+    const upNow = this.jumping.ask(this.time.now, jump, onGround, this.player.body.velocity.y);
+    if (upNow && !this.resting && !this.riding && !this.catRope.pulling && !this.catRope.lowering) this.player.setVelocityY(this.boardwalk.jump(-340) * this.snap);
     // the river bed sits lower than the banks — the horse steps up and out by itself
-    if (wading && onGround && (this.player.body.blocked.left || this.player.body.blocked.right)) this.player.setVelocityY(-300);
+    if (wading && onGround && (this.player.body.blocked.left || this.player.body.blocked.right)) this.player.setVelocityY(-300 * this.snap);
 
     // ── riding: horse moves under the player ──
     // ── tall-grass gate ──
@@ -1488,8 +1534,8 @@ export default class ForestScene extends Phaser.Scene {
       this.catRope.lap(this.catSprite);
     } else if (this.carryingCat) {
       // held in your arms — the only way it's coming down from the cliff
-      this.catSprite.x = this.player.x + (this.player.flipX ? -7 : 7) * FOREST_SCALE;
-      this.catSprite.y = this.player.y + 21 * FOREST_SCALE;
+      this.catSprite.x = this.player.x + (this.player.flipX ? -7 : 7) * this.travelerScale;
+      this.catSprite.y = this.player.y + 21 * this.travelerScale;
       this.catSprite.setFlipX(!this.player.flipX);
     } else if (this.catFollowing && !this.catSprite.leaping) {
       // it follows you on the ground, and where you had to jump, it jumps
@@ -1590,7 +1636,10 @@ export default class ForestScene extends Phaser.Scene {
     else if (foxOffer && foxOffer.action) { label = foxOffer.label; action = foxOffer.action; }
     else if (!this.horseFed && near(this.horseX, 95) && (this.inventory.carrots || 0) > 0) { label = 'give the horse a carrot'; action = 'feedhorse'; }
     else if (!this.catRescued && Math.abs(px - this.catSprite.x) < 70 && Math.abs(this.player.y - this.catSprite.y) < 80) { label = 'pick up the cat'; action = 'pickupcat'; }
-    else if (!this.birdFreed && !this.birdPanicking && this.movingSlow && Math.abs(px - this.birdX) < 60) { label = 'free the bird'; action = 'freebird'; }
+    // (getting to it gently is the whole of it: hurry through the thorns and it
+    // panics. so once you're stood still beside it, you can let go of shift to
+    // reach in — on a phone, shift and E are under the same thumb)
+    else if (!this.birdFreed && !this.birdPanicking && (this.movingSlow || vx < 5) && Math.abs(px - this.birdX) < 60) { label = 'free the bird'; action = 'freebird'; }
     else if (this.horseFed && !this.saidGoodbye && Math.abs(px - this.meadowX) < 160) { label = 'say goodbye'; action = 'farewell'; }
     else if (this.horseFed && !this.riding && !this.saidGoodbye && Math.abs(px - this.horseSprite.x) < 120) { label = 'ride the horse'; action = 'mount'; }
     else if (!this.resting && !this.riding && onGround && Math.abs(px - this.restTreeX) < 90) { label = 'lay down to rest'; action = 'restdown'; }

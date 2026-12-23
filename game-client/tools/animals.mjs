@@ -1,5 +1,6 @@
 // The animals of the forest, drawn as sprite sheets: the horse and its herd,
-// the cat, the rabbits and the small brown bird.
+// the cat, the rabbits and the small brown bird (and, for Hjalmar's road,
+// the fox in the ice and the bullfinches in the storm).
 //
 // Like the fox cub, every animal faces LEFT and is shown at 2x. Each function
 // returns one image with its frames side by side; FRAMES at the bottom says
@@ -165,9 +166,11 @@ const DEER = {
   doe: { body: [0x7d5535, 0xa87646, 0xc9995f], belly: 0xead9b8, hoof: 0x2b1b14, spots: false },
   fawn: { body: [0x8c6038, 0xb9844c, 0xd6a568], belly: 0xf0e2c4, hoof: 0x3a2418, spots: true }
 };
+DEER.far = DEER.doe;            // the doe a long way off between the trees: the same animal, small
 const DEER_BUILD = {
   doe: { w: 48, h: 37, cx: 26, back: 14, rx: 10, ry: 4.6, foreX: -8, hindX: 8, neck: 11, neckW: 5, head: 8, headW: 4.6, ear: 5 },
-  fawn: { w: 32, h: 26, cx: 17, back: 11, rx: 6.2, ry: 3.2, foreX: -5, hindX: 5, neck: 6, neckW: 4, head: 6, headW: 4.2, ear: 4 }
+  fawn: { w: 32, h: 26, cx: 17, back: 11, rx: 6.2, ry: 3.2, foreX: -5, hindX: 5, neck: 6, neckW: 4, head: 6, headW: 4.2, ear: 4 },
+  far: { w: 28, h: 21, cx: 15, back: 8, rx: 5.6, ry: 2.5, foreX: -4.5, hindX: 4.5, neck: 6, neckW: 3, head: 4.6, headW: 3, ear: 3 }
 };
 
 function drawDeer(kind, pose = {}) {
@@ -232,8 +235,42 @@ function drawDeer(kind, pose = {}) {
   }, C.ink);
 }
 
+// the fawn down in the snow, under the tree on Hjalmar's road: on its belly,
+// the forelegs out in front of it and the hind legs folded. Its ears back,
+// struggling, or its head up, quiet
+function fawnDown({ head = 'up', heave = 0, ear = 0 } = {}) {
+  const coat = DEER.fawn, B = DEER_BUILD.fawn, [dk, md, lt] = coat.body, R = Math.round;
+  const ground = B.h - 1;
+  return outlined(B.w, B.h, (g) => {
+    const y = ground - 5 - heave;                                                       // the middle of its body
+    // the far foreleg, and the hind leg folded up beside it
+    g.line(11, ground - 1, 5 + heave, ground - 1, dk); g.put(4 + heave, ground - 1, coat.hoof);
+    g.rect(27, y - 3, 2, 3, dk); g.put(28, y - 1, 0xf7efd9);                            // tail
+    g.ellipse(18, y, 9, 4, md);
+    g.ellipse(23.5, y - 0.2, 4.8, 4.6, md);                                             // the rump, over its folded legs
+    g.ellipse(12.4, y - 0.4, 3.8, 4, md);                                               // and its chest
+    g.ellipse(18, y - 3, 7.4, 1, lt);
+    g.ellipse(17.5, y + 3.2, 6, 1.1, coat.belly);
+    [[15, -2], [18, -1], [21, -2], [24, -1], [17, 1], [22, 1], [26, -2]].forEach(([x, dy]) => g.put(x, y + dy, 0xf7efd9));
+    g.line(20, ground, 26, ground, dk); g.line(20, ground - 1, 24, ground - 1, md); g.rect(18, ground, 2, 1, coat.hoof);     // a hind leg, tucked under
+    // the near foreleg, out along the snow (pushing down on it, when it struggles)
+    g.line(12, y + 2, 8, ground - heave, md); g.line(12, y + 3, 7, ground, md); g.line(8, ground, 4, ground, md); g.rect(2, ground, 2, 1, coat.hoof);
+    // neck and head
+    const [hx, hy] = head === 'back' ? [8, y - 11] : [6.4, y - 9.4];
+    g.poly([[14.6, y - 3], [9.4, y + 1.4], [hx - 1, hy + 1.4], [hx + 2.6, hy - 0.4]], md); g.line(10, y + 1, hx, hy + 2, coat.belly);
+    g.ellipse(hx + 0.6, hy, 2.6, 2.3, md);
+    const nose = head === 'back' ? [hx - 5, hy - 0.6] : [hx - 4.6, hy + 2.2];
+    g.poly([[hx + 0.4, hy - 1.9], [hx, hy + 2.1], [nose[0], nose[1] + 1.1], [nose[0], nose[1] - 0.7]], md);
+    g.put(R(nose[0]), R(nose[1]), EYE);
+    g.put(R(hx - 0.6), R(hy - 0.6), EYE);
+    // its ears: up, one turning; or flat back along its neck
+    if (head === 'up') { g.poly([[hx + 0.4, hy - 1], [hx + 3, hy - 1], [hx + 3 + ear, hy - 6], [hx + 1.6 + ear, hy - 5.6]], md); g.put(R(hx + 2 + ear), R(hy - 3), 0xe8c9b0); }
+    else { g.poly([[hx + 1, hy - 1.8], [hx + 2, hy + 0.6], [hx + 6.4, hy - 0.8], [hx + 5.6, hy - 2.4]], md); g.put(R(hx + 4), R(hy - 1), 0xe8c9b0); }
+  }, C.ink);
+}
+
 function deerFrames(kind) {
-  const B = DEER_BUILD[kind], reach = kind === 'fawn' ? 2 : 4, lift = kind === 'fawn' ? 2 : 3;
+  const B = DEER_BUILD[kind], reach = kind === 'doe' ? 4 : 2, lift = kind === 'doe' ? 3 : 2;
   const frames = [
     drawDeer(kind, {}),                                                // 0 standing, alert
     drawDeer(kind, { ear: 1 })                                         // 1   an ear turns
@@ -242,11 +279,325 @@ function deerFrames(kind) {
   frames.push(drawDeer(kind, { hooves: [[-reach - 1, 4], [reach + 2, 3], [-reach - 2, 5], [reach + 1, 4]], bob: -1, tail: 1 }));   // 8 mid-leap
   frames.push(drawDeer(kind, { headDrop: 0.75 }));                     // 9 head down, nosing
   frames.push(drawDeer(kind, { ear: 1, tail: 1, bob: 1 }));            // 10 frightened
+  if (kind === 'fawn') {
+    frames.push(fawnDown({ head: 'back', heave: 1 }), fawnDown({ head: 'back' }),        // 11-12 down under the tree, struggling
+      fawnDown({}), fawnDown({ ear: 1 }));                                               // 13-14   quiet: its head up, an ear turning
+  }
   return sheet(frames, B.w + 2, B.h + 2);
 }
 
 export const doe = () => deerFrames('doe');
 export const fawn = () => deerFrames('fawn');
+export const doeFar = () => deerFrames('far');
+
+// ── the fox that went through the ice (Hjalmar's road) ──
+//
+// a grown red fox: long and low, slim legs in black stockings, a narrow
+// muzzle, tall ears with black backs, a white bib, and the brush, as long again
+// as half its body, white at the tip. in the water only its head and forelegs
+// are above the ice, so those frames are drawn as it swims: chin up, ears flat
+// back, a forepaw reaching for the edge.
+
+const FOX = { body: [0x8a3f1a, 0xbd5f28, 0xdc8442], bib: 0xf3e7d2, sock: 0x2f1f17 };
+const FOX_SIZE = [44, 24];
+
+// the brush: out from the top of the rump, hanging (droop) or streaming back
+function foxBrush(g, x0, y0, { droop = 8, reach = 9, fluff = 0 } = {}) {
+  const [dk, md, lt] = FOX.body, n = 16;
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    const x = x0 + reach * t, y = y0 + droop * t ** 1.6;
+    const r = 1.3 + 1.1 * Math.sin(Math.min(1, t * 1.15) * Math.PI * 0.85) + fluff;
+    g.ellipse(x, y, r, r, t > 0.8 ? FOX.bib : md);
+    if (t <= 0.8) { g.put(Math.round(x), Math.round(y - r + 0.4), lt); g.put(Math.round(x), Math.round(y + r - 0.6), dk); }
+  }
+}
+
+// head and ears, the muzzle pointing left from `at`; `up` lifts the chin, `back` lays the ears flat
+function foxHead(g, [hx, hy], { up = 0, back = false, ear = 0 } = {}) {
+  const [dk, md, lt] = FOX.body, R = Math.round;
+  // ears first, the far one in shadow; black at the backs and tips
+  if (back) {
+    g.poly([[hx - 1, hy - 1.6], [hx + 1.4, hy - 2.4], [hx + 4.6, hy - 4.2], [hx + 2.6, hy - 1.2]], dk);
+    g.poly([[hx + 0.6, hy - 1.2], [hx + 3, hy - 2.2], [hx + 6.2, hy - 3.4], [hx + 3.8, hy - 0.4]], md);
+    g.put(R(hx + 6), R(hy - 3.4), FOX.sock); g.put(R(hx + 5), R(hy - 3), FOX.sock);
+  } else {
+    g.poly([[hx - 2.2, hy - 1.8], [hx - 0.2, hy - 2.2], [hx - 1.4, hy - 6.4]], dk);
+    g.put(R(hx - 1.4), R(hy - 6), FOX.sock);
+    const tip = [hx + 2.2 + ear * 1.4, hy - 6.6 + ear * 0.6];
+    g.poly([[hx - 0.2, hy - 2], [hx + 3.2, hy - 1.8], tip], md);
+    g.put(R(tip[0]), R(tip[1]) + 1, FOX.sock); g.put(R(tip[0]), R(tip[1]) + 2, FOX.sock);
+    g.line(R(hx + 1.1), R(hy - 2.6), R(tip[0] - 0.6), R(tip[1] + 2.6), 0xe8c9a8);          // the pale inside of the ear
+  }
+  // the skull, and the long muzzle (tipped up when its chin is up)
+  g.ellipse(hx + 0.5, hy, 3.1, 2.5, md);
+  g.ellipse(hx + 1.2, hy - 1, 1.8, 1, lt);
+  const nose = [hx - 7, hy + 1.2 - up * 2.4];
+  g.poly([[hx - 2, hy - 1.2], [hx - 1.6, hy + 2.2], [nose[0] + 0.4, nose[1] + 0.9], [nose[0], nose[1] - 0.3]], md);
+  g.poly([[hx - 1.2, hy + 1.6], [hx + 1.6, hy + 2.6], [hx - 1.2, hy + 3], [nose[0] + 1.4, nose[1] + 1.2]], FOX.bib);   // white cheek and lower jaw
+  g.put(R(nose[0]), R(nose[1]), EYE);                                                                      // nose
+  g.put(R(hx - 2.2), R(hy - 0.6 - up * 0.6), EYE);                                                         // eye
+}
+
+function drawFox(pose = {}) {
+  const { hooves = [], bob = 0, ear = 0, stretch = 0, brush = {}, spiky = -1, headDrop = 0 } = pose;
+  const [dk, md, lt] = FOX.body, R = Math.round;
+  const [w, h] = FOX_SIZE, ground = h - 1;
+  const cx = 22, top = 11 + bob, ry = 3.2 + (spiky >= 0 ? 0.7 : 0), rx = 8 + stretch * 1.6, mid = top + ry;
+  const fore = cx - 6 - stretch, hind = cx + 6 + stretch, hipY = R(mid + ry - 1.4);
+  return outlined(w, h, (g) => {
+    // a leg: a slim upper leg in the coat, then the black stocking down to the paw
+    const leg = (hipX, paw = [0, 0], isFore, tone) => {
+      const [dx, lift] = paw;
+      const fx = hipX + dx + (isFore ? 0 : 1), fy = ground - lift;
+      const kx = (hipX + fx) / 2 + (isFore ? -lift * 0.8 : 1.4 + lift * 0.5), ky = (hipY + fy) / 2 + 0.5;
+      limb(g, R(hipX) - 1, hipY - 1, R(kx) - 1, R(ky), 2, tone);
+      g.line(R(kx), R(ky), R(fx), fy, FOX.sock);
+      g.rect(R(fx) - 1, fy, 2, 1, FOX.sock);
+    };
+    leg(fore + 2, hooves[2], true, dk);
+    leg(hind + 2, hooves[3], false, dk);
+
+    foxBrush(g, hind + 2.5, top + 1.5, { droop: 8, reach: 9, ...brush, fluff: spiky >= 0 ? 0.5 : 0 });
+
+    g.ellipse(cx, mid, rx, ry, md);
+    g.ellipse(fore + 1, mid + 0.4, 3.4, ry + 0.4, md);                       // a deep chest
+    g.ellipse(hind, mid - 0.3, 3.6, ry + 0.2, md);                           // the haunch
+    g.ellipse(cx + 0.5, mid + ry * 0.66, rx * 0.72, ry * 0.32, dk);          // the belly, in shadow
+    g.ellipse(cx, top + 1.1, rx * 0.74, 0.8, lt);                            // light along the back
+    if (spiky >= 0) {
+      // wet fur standing out in spikes as it shakes: on its back, its belly, its haunch
+      for (let x = R(cx - rx + 2); x <= R(cx + rx - 1); x += 2) {
+        const k = x + spiky;
+        g.put(k, R(top) - 1, lt); g.put(k, R(mid + ry) + 1, dk);
+      }
+    }
+
+    leg(fore, hooves[0], true, md);
+    leg(hind, hooves[1], false, md);
+
+    // the neck, up and forward from the chest, and the white bib down its front
+    const head = [fore - 5, top - 3.4 + headDrop * 4];
+    g.poly([[fore + 4, top + 0.4], [fore - 1.6, mid + 2], [head[0] - 0.6, head[1] + 2.4], [head[0] + 2.4, head[1] - 1.4]], md);
+    g.poly([[fore - 1.6, mid + 2], [head[0] - 0.4, head[1] + 2.6], [head[0] + 1.6, head[1] + 2.6], [fore + 0.6, mid + 0.6]], FOX.bib);
+    g.ellipse(fore - 1.2, mid + 1.2, 1.3, 2, FOX.bib);
+    foxHead(g, head, { ear, back: stretch > 0.5 });
+  }, C.ink);
+}
+
+// in the water: head up, ears flat, the forelegs out over the edge of the ice
+// (the rest of it is under, and the scene cuts it off at the waterline)
+function foxSwimming(reach) {
+  const [dk, md, lt] = FOX.body, R = Math.round;
+  const [w, h] = FOX_SIZE;
+  return outlined(w, h, (g) => {
+    const legOut = (sx, sy, px, py, tone) => {
+      limb(g, R(sx) - 1, R(sy), R((sx + px) / 2), R((sy + py) / 2), 2, tone);
+      g.line(R((sx + px) / 2), R((sy + py) / 2), R(px), R(py), FOX.sock);
+      g.rect(R(px) - 1, R(py), 2, 1, FOX.sock);
+    };
+    // the far foreleg, and the near one, one reaching up over the edge, the other paddling
+    const far = reach ? [8, 13.6] : [12, 17], near = reach ? [13, 17.4] : [7, 13.4];
+    legOut(16, 14, far[0], far[1], dk);
+    g.ellipse(19, 15, 5.6, 3.4, md);                                          // its shoulders, low in the water
+    g.ellipse(19, 13.2, 4, 0.8, lt);
+    g.ellipse(24, 17, 4.4, 3, md);
+    legOut(15, 15, near[0], near[1], md);
+    // the neck up out of the water, and the head with its chin up, ears back
+    const head = [12, 7];
+    g.poly([[18.6, 12], [13.8, 15.6], [head[0] - 0.6, head[1] + 2.4], [head[0] + 2.4, head[1] - 1.4]], md);
+    g.poly([[13.8, 15.6], [head[0] - 0.4, head[1] + 2.6], [head[0] + 1.6, head[1] + 2.6], [15.6, 14]], FOX.bib);
+    foxHead(g, head, { up: 1, back: true });
+  }, C.ink);
+}
+
+// coming out of the water: its forelegs hooked over the branch in front of it,
+// its chest up on it, and its back sloping down behind into the water
+function foxHauling(reach) {
+  const [dk, md, lt] = FOX.body, R = Math.round;
+  const [w, h] = FOX_SIZE;
+  return outlined(w, h, (g) => {
+    const paw = (sx, sy, px, py, tone) => { limb(g, R(sx) - 1, R(sy), R(px) + 2, R(py) - 1, 2, tone); g.rect(R(px) - 1, R(py), 5, 2, FOX.sock); };
+    paw(16, 15, 5 + reach, 20, dk);
+    foxBrush(g, 34, 23, { droop: 1.5, reach: 6 });
+    g.poly([[16, 11], [22, 12], [35, 20], [36, 24], [20, 24], [14, 19]], md);     // its body, dragging up out of it
+    g.ellipse(18, 15.4, 4.4, 4.4, md);
+    g.line(18, 11, 33, 19, lt); g.line(20, 23, 34, 23, dk);
+    g.line(27, 21, 29, 24, dk);                                                    // a hind leg, pushing
+    paw(17, 17, 9 - reach, 21, md);
+    const head = [11.6, 8.6];
+    g.poly([[18.6, 11], [13.6, 17], [head[0] - 0.6, head[1] + 2.4], [head[0] + 2.4, head[1] - 1.4]], md);
+    g.poly([[13.6, 17], [head[0] - 0.4, head[1] + 2.6], [head[0] + 1.6, head[1] + 2.6], [15.6, 15]], FOX.bib);
+    foxHead(g, head, { up: 0.4, back: true });
+  }, C.ink);
+}
+
+// lying down in the snow, at dawn on Hjalmar's road: forelegs out in front of
+// it along the ground, the hind legs folded under, the brush out behind; the
+// head up, watching, or laid down on its paws
+function foxLying({ ear = 0, resting = false } = {}) {
+  const [dk, md, lt] = FOX.body, R = Math.round;
+  const [w, h] = FOX_SIZE, ground = h - 1;
+  return outlined(w, h, (g) => {
+    foxBrush(g, 32.5, 18.8, { droop: 3.2, reach: 9.5 });
+    // the far foreleg, a little behind the near one (only its paw shows past it)
+    g.rect(15, ground - 2, 3, 1, dk);
+    g.rect(12, ground - 2, 3, 1, FOX.sock);
+    // the body low on the snow, the haunch folded up at the back, the chest up in front
+    g.ellipse(24, 19.6, 8.5, 3.3, md);
+    g.ellipse(29.5, 19, 4.6, 3.8, md);
+    g.ellipse(17.5, 18.8, 3.4, 3.6, md);
+    g.ellipse(24.5, 22, 6.5, 1, dk);                                           // the belly, in shadow
+    g.ellipse(25, 16.6, 6.4, 0.8, lt);                                         // light along the back
+    g.ellipse(30, 15.7, 2.6, 0.7, lt);                                         // and over the haunch
+    g.rect(25, ground - 1, 3, 2, FOX.sock);                                    // a hind paw, tucked under
+    // the near foreleg, out along the ground, the black stocking to the paw
+    g.rect(15, ground - 1, 4, 2, md);
+    g.rect(8, ground - 1, 7, 2, FOX.sock);
+    // the neck up from the chest, the white bib down its front, and the head
+    const head = resting ? [11, 18.2] : [11.5, 10.6];
+    g.poly([[20.5, 16.2], [14.6, 20.4], [head[0] - 0.6, head[1] + 2.4], [head[0] + 2.4, head[1] - 1.4]], md);
+    g.poly([[14.6, 20.4], [head[0] - 0.4, head[1] + 2.6], [head[0] + 1.6, head[1] + 2.6], [16.2, 18.6]], FOX.bib);
+    if (!resting) g.ellipse(15.4, 18.6, 1.3, 2.2, FOX.bib);                   // (laid down, its chin hides it)
+    foxHead(g, head, { ear, up: resting ? -0.3 : 0 });
+  }, C.ink);
+}
+
+export function fox() {
+  const frames = [
+    drawFox({}),                                                             // 0 standing, alert
+    drawFox({ ear: 1 })                                                      // 1   an ear turns
+  ];
+  for (let i = 0; i < 6; i++) frames.push(drawFox({ hooves: stride(i / 6, 3, 2), bob: i % 3 === 1 ? 1 : 0, brush: { droop: 6 } }));   // 2-7 trotting
+  frames.push(drawFox({ hooves: [[-5, 4], [5, 3], [-6, 5], [4, 4]], bob: -1, stretch: 1, brush: { droop: 0.5, reach: 11 } }));      // 8 mid-leap
+  frames.push(drawFox({ spiky: 0, hooves: [[-1, 0], [1, 0], [-1, 0], [1, 0]], headDrop: 0.3 }));                                   // 9 shaking the water off
+  frames.push(drawFox({ spiky: 1, hooves: [[-1, 0], [1, 0], [-1, 0], [1, 0]], headDrop: 0.3, bob: 1 }));                           // 10   …and back
+  frames.push(foxSwimming(true), foxSwimming(false));                     // 11-12 in the water, paws at the edge
+  frames.push(foxLying(), foxLying({ ear: 1 }), foxLying({ resting: true }));   // 13-15 lying in the snow: watching, an ear, its head down
+  frames.push(foxHauling(0), foxHauling(2));                              // 16-17 hauling itself out along the branch
+  return sheet(frames, FOX_SIZE[0] + 2, FOX_SIZE[1] + 2);
+}
+
+// ── the old badger (Hjalmar's road) ──
+//
+// a European badger: low and wide, a wedge from its long striped face back to
+// a broad grey rump and a short pale tail; short black legs, long claws on the
+// forefeet; the coat grizzled silver-grey over black underneath. the face is
+// white with a black stripe from behind the nose back over the eye to the ear,
+// and the small ear is rimmed with white. this one is old and blind: its eye
+// is clouded over, pale where it should be dark.
+
+const BADGER = { coat: [0x4c494d, 0x7b787a, 0xaaa6a1], black: 0x221f26, far: 0x16141a, white: 0xebe6dc, claw: 0xcdbfa6, cloud: 0xb7c6cf };
+const BADGER_SIZE = [40, 20];
+
+// its head: `at` is the back of the skull, the snout pointing left and a little
+// down; `drop` takes the nose down to the snow (sniffing), `up` lifts it (listening)
+function badgerHead(g, [hx, hy], { drop = 0, up = 0, shut = false } = {}) {
+  const R = Math.round;
+  const nose = [hx - 7.6 + drop * 0.8, hy + 2.2 + drop * 2.6 - up * 3.4];
+  const len = Math.hypot(nose[0] - hx, nose[1] - hy);
+  const d = [(nose[0] - hx) / len, (nose[1] - hy) / len], n = [-d[1], d[0]];   // along the snout, and up from it
+  const P = (a, b) => [hx + a * d[0] + b * n[0], hy + a * d[1] + b * n[1]];
+  // the skull and the long snout, white
+  g.ellipse(hx, hy, 3.2, 2.7, BADGER.white);
+  g.poly([P(0.5, 2.4), P(len, 0.7), P(len, -0.7), P(0.5, -2.5)], BADGER.white);
+  // the black stripe, from behind the nose over the eye and back to the ear
+  g.poly([P(len - 1.3, 0.1), P(len - 1.5, 0.9), P(1.5, 1.7), P(-2.8, 2.3), P(-3.2, 0.3), P(1.2, -0.9), P(3.4, -0.7)], BADGER.black);
+  // the ear, black with a white rim
+  const ear = P(-2.2, 2.6);
+  g.ellipse(ear[0], ear[1], 1.3, 1.1, BADGER.black);
+  g.put(R(ear[0]), R(ear[1] - 1.4), BADGER.white); g.put(R(ear[0] + 1), R(ear[1] - 1.2), BADGER.white);
+  // the eye, clouded over (asleep, it's shut, and the stripe goes unbroken)
+  const eye = P(2.2, 0.5);
+  if (!shut) g.put(R(eye[0]), R(eye[1]), BADGER.cloud);
+  // the nose
+  g.put(R(nose[0]), R(nose[1]), EYE); g.put(R(nose[0]) + 1, R(nose[1]), EYE);
+}
+
+// the grey of its coat, grizzled: lighter and darker hairs all through it
+// (only where it's the plain coat colour, so it's done before legs and head)
+function grizzle(g) {
+  const [cd, cm, cl] = BADGER.coat;
+  const plain = [(cm >> 16) & 255, (cm >> 8) & 255, cm & 255];
+  for (let y = 0; y < g.h; y++) {
+    for (let x = 0; x < g.w; x++) {
+      const [r, gr, b, a] = g.get(x, y);
+      if (!a || r !== plain[0] || gr !== plain[1] || b !== plain[2]) continue;
+      const v = (((x * 73856093) ^ (y * 19349663)) >>> 0) % 100;
+      if (v < 13) { g.put(x, y, cl); if (x + 1 < g.w && g.alpha(x + 1, y)) g.put(x + 1, y, cl); }   // a light hair, lying back along it
+      else if (v > 91) g.put(x, y, cd);
+    }
+  }
+}
+
+// the top of whatever's drawn in column x (or -1)
+function topOf(g, x) {
+  for (let y = 0; y < g.h; y++) if (g.alpha(x, y)) return y;
+  return -1;
+}
+
+function drawBadger(pose = {}) {
+  const { paws = [], bob = 0, drop = 0, up = 0, hunch = 0 } = pose;
+  const [cd, cm, cl] = BADGER.coat, R = Math.round;
+  const [w, h] = BADGER_SIZE, ground = h - 1;
+  const b = bob, k = hunch * 1.6;
+  return outlined(w, h, (g) => {
+    // a short thick leg, black, out from under the long fur of its flank;
+    // the broad forefoot has its long claws out in front
+    const leg = (x, [dx, lift] = [0, 0], tone, isFore, width) => {
+      const fx = R(x + dx), fy = ground - lift;
+      limb(g, R(x), 14 + b, fx, fy, width, tone);
+      if (isFore) { g.rect(fx - 1, fy, width + 1, 1, tone); g.put(fx - 2, fy, BADGER.claw); }
+      else g.rect(fx, fy, width, 1, tone);
+    };
+    leg(16, paws[2], BADGER.far, true, 2);
+    leg(31, paws[3], BADGER.far, false, 2);
+    // the body: low at the shoulders, a long broad arch up over the hips, a
+    // rounded rump, and the grey fur of its flanks hanging down in a fringe
+    g.poly([[11.5, 11.8 + b], [15, 9.8 + b - k * 0.6], [21, 8.6 + b - k], [27, 8.3 + b - k], [31, 9.2 + b - k * 0.7],
+      [33.6, 11.4 + b - k * 0.3], [34, 14 + b], [32.6, 16.2 + b], [12, 16 + b], [10.6, 13.6 + b]], cm);
+    g.ellipse(34.8, 12.4 + b - k * 0.3, 1.7, 1.1, cl);                         // the tail, a short pale stub
+    grizzle(g);
+    for (let x = 12; x <= 33; x++) { const y = R(16 + b); if (g.alpha(x, y)) g.put(x, y, cd); }   // shadow along the fringe
+    if (hunch) for (let x = 14; x <= 32; x += 2) { const t = topOf(g, x); if (t > 0) g.put(x, t - 1, cl); }   // its fur stood on end
+    leg(14, paws[0], BADGER.black, true, 3);
+    leg(29, paws[1], BADGER.black, false, 3);
+    // hardly any neck: the head comes straight out of the shoulders, the throat and chest black
+    const head = [9.6 + hunch * 1.2, 13.2 + b + hunch * 1.4];
+    g.poly([[14, 10.4 + b], [13.6, 16 + b], [head[0] + 1, head[1] + 2.2], [head[0] + 1.6, head[1] - 2.4]], cm);
+    g.ellipse(13, 15.2 + b, 2.2, 1.6, BADGER.black);
+    badgerHead(g, head, { drop, up });
+  }, C.ink);
+}
+
+// asleep in the snow at dawn: curled into a round grey mound, the striped face
+// tucked down on its forepaws in front
+function badgerAsleep(breath = 0) {
+  const [cd, cm] = BADGER.coat, R = Math.round;
+  const [w, h] = BADGER_SIZE, ground = h - 1;
+  const lift = breath * 0.4;
+  return outlined(w, h, (g) => {
+    g.poly([[13, ground - 1], [14.5, ground - 6.5 - lift], [19, ground - 9.4 - lift], [25, ground - 9.8 - lift],
+      [30.5, ground - 8 - lift], [33, ground - 4.6], [32.6, ground - 1]], cm);
+    grizzle(g);
+    for (let x = 14; x <= 32; x++) if (g.alpha(x, ground - 1)) g.put(x, ground - 1, cd);
+    g.rect(8, ground - 1, 7, 2, BADGER.black);                                 // the forepaws, out in front
+    g.put(7, ground, BADGER.claw);
+    badgerHead(g, [14.6, ground - 4.2], { drop: 0.7, shut: true });
+  }, C.ink);
+}
+
+export function badger() {
+  const frames = [
+    drawBadger({}),                                                          // 0 standing
+    drawBadger({ up: 1 })                                                    // 1   its nose up: listening, smelling the air
+  ];
+  for (let i = 0; i < 6; i++) frames.push(drawBadger({ paws: stride(i / 6, 2, 1), bob: i % 3 === 1 ? 1 : 0 }));   // 2-7 shuffling along
+  frames.push(drawBadger({ drop: 1 }), drawBadger({ drop: 0.8, bob: 1 }));   // 8-9 its nose down in the snow
+  frames.push(drawBadger({ hunch: 1, drop: 0.3 }));                         // 10 frightened: hunched, its fur on end
+  frames.push(badgerAsleep(0), badgerAsleep(1));                             // 11-12 asleep, breathing
+  return sheet(frames, BADGER_SIZE[0] + 2, BADGER_SIZE[1] + 2);
+}
 
 // ── the old stag ──
 //
@@ -933,8 +1284,7 @@ export function bee() {
 const BIRD = { b: [0x4a3a28, 0x6b5135, 0x8a6d49, 0xc9b08a], beak: 0xd9a441 };
 
 // perched, with its wings shut, half-raised, or beating — the struggle in the thorns
-function birdPerch(wing) {
-  const b = BIRD.b;
+function birdPerch(wing, b = BIRD.b) {
   return outlined(14, 12, (g) => {
     g.rect(10, 7, 4, 2, b[0]);                                                               // tail
     g.ellipse(7, 7, 4.2, 3.2, b[1]); g.ellipse(5.6, 8.4, 2.6, 1.6, b[3]);                    // body, pale breast
@@ -947,8 +1297,7 @@ function birdPerch(wing) {
   }, C.ink);
 }
 
-function birdFly(beat) {
-  const b = BIRD.b;
+function birdFly(beat, b = BIRD.b) {
   return outlined(16, 13, (g) => {
     const y = [6, 7, 7, 6][beat];
     g.rect(11, y, 4, 2, b[0]); g.put(15, y - 1, b[0]);                                       // tail spread behind
@@ -969,6 +1318,193 @@ export function bird() {
   return sheet([birdPerch(0), birdPerch(1), birdPerch(2), birdFly(0), birdFly(1), birdFly(2), birdFly(3)], 18, 15);
 }
 
+// ── the small life of the road (src/world/life.js): nobody you have to help,
+// only who else is about ──
+
+// the great tits that hop about on the road in twos and threes: blue-grey and
+// yellow, so nobody takes one for the brown bird from the window. standing,
+// head down pecking, and flying
+const TIT = [0x2f3f4a, 0x56788a, 0x87a9b5, 0xecd05c];
+function titPeck() {
+  const b = TIT;
+  return outlined(14, 12, (g) => {
+    g.rect(10, 4, 4, 2, b[0]);                                                               // tail up
+    g.ellipse(7, 7, 4.2, 3, b[1]); g.ellipse(5.8, 8.6, 2.6, 1.4, b[3]);
+    g.ellipse(3.2, 8.4, 2.6, 2.4, b[1]); g.ellipse(3.6, 7.6, 1.4, 1.1, b[2]);                // head down at the ground
+    g.put(1, 10, BIRD.beak); g.put(1, 11, BIRD.beak); g.put(2, 8, EYE);
+    g.ellipse(8.4, 6.4, 3, 1.7, b[0]); g.hline(7, 6, 3, b[2]);
+    g.put(6, 10, BIRD.beak); g.put(6, 11, BIRD.beak); g.put(8, 10, BIRD.beak); g.put(8, 11, BIRD.beak);
+  }, C.ink);
+}
+export function tit() {
+  const b = TIT;
+  return sheet([birdPerch(0, b), titPeck(), birdFly(0, b), birdFly(1, b), birdFly(2, b), birdFly(3, b)], 18, 15);
+}
+
+// a butterfly: wings open, half shut, shut (no outline: it's too small to carry one)
+export function butterfly(wing, edge) {
+  const one = (open) => {
+    const g = new Img(9, 8);
+    if (open === 2) { g.poly([[4, 4], [1, 0], [0, 2], [1, 4]], wing); g.poly([[4, 4], [7, 0], [8, 2], [7, 4]], wing); g.rect(2, 5, 2, 2, wing); g.rect(5, 5, 2, 2, wing);
+      g.put(0, 1, edge); g.put(1, 0, edge); g.put(8, 1, edge); g.put(7, 0, edge); }
+    if (open === 1) { g.poly([[4, 4], [2, 0], [2, 4]], wing); g.poly([[4, 4], [6, 0], [6, 4]], wing); g.put(3, 5, wing); g.put(5, 5, wing); g.put(2, 0, edge); g.put(6, 0, edge); }
+    if (open === 0) { g.rect(4, 0, 3, 4, wing); g.rect(4, 4, 2, 2, wing); g.put(6, 0, edge); g.put(6, 1, edge); }
+    g.vline(4, 4, 2, 0x4a3426);
+    return g;
+  };
+  return sheet([one(2), one(1), one(0)], 9, 8);
+}
+
+// a frog on the bank: sitting, its throat out, and stretched out in a leap
+const FROG = [0x3d5a2c, 0x5f8a3c, 0x8bb457, 0xdfe3b0];
+export function frog() {
+  const f = FROG;
+  const sit = (throat) => outlined(12, 9, (g) => {
+    g.ellipse(6.4, 5.6, 4.4, 2.8, f[1]); g.ellipse(7, 4.6, 2.8, 1.4, f[2]);
+    g.ellipse(3.2, 4, 2.4, 1.9, f[1]); g.rect(2, 1, 2, 2, f[2]); g.put(2, 2, EYE);           // head, and the eye standing up from it
+    g.ellipse(2.8, 5.8, throat ? 2 : 1.4, throat ? 1.6 : 1, f[3]);
+    g.rect(7, 7, 4, 2, f[0]); g.rect(3, 7, 2, 2, f[1]);
+  }, C.ink);
+  const leap = outlined(16, 9, (g) => {
+    g.ellipse(6, 4, 4.4, 2.2, f[1]); g.ellipse(6, 3.2, 2.8, 1, f[2]); g.rect(2, 1, 2, 2, f[2]); g.put(2, 2, EYE);
+    g.hline(3, 6, 4, f[3]); g.line(9, 4, 13, 6, f[0]); g.line(9, 5, 13, 7, f[0]); g.hline(13, 7, 3, f[0]); g.line(3, 5, 1, 7, f[1]);
+  }, C.ink);
+  return sheet([sit(false), sit(true), leap], 18, 11);
+}
+
+// ── the bullfinches, down in the snow in Hjalmar's storm ──
+//
+// small and round: a black cap, a grey back, black wings with a white bar
+// and a white rump; the cock's breast and cheeks rose-red, the hen's a warm
+// grey. Drawn pixel by pixel (they're too small for shapes), from these maps:
+// k black, g/G grey back, r/R/q breast (mid, light, shadow), b the wing's bar,
+// w white, e the eye catching the light, n the stubby beak, l legs.
+
+const FINCH = { k: 0x17161b, g: 0x7f8692, G: 0xa3aab4, b: 0xd9dde3, w: 0xf0f2f4, e: 0xe4ebf2, n: 0x3a3840, l: 0x2a272c };
+const COCK = { r: 0xc9502f, R: 0xe2724f, q: 0x9c3a26 };
+const HEN = { r: 0x958476, R: 0xb09f90, q: 0x74655c };
+const FINCH_MAPS = {
+  puffed: [            // fluffed up into a ball against the cold
+    '..........',
+    '..kkk.....',
+    '.kkkkkGG..',
+    'nkekkgggg.',
+    'nkrrrgggg.',
+    '.rRrrbbbkk',
+    '.rRrkkkkkk',
+    '.rrrrkkww.',
+    '..qqqqqw..'
+  ],
+  ruffled: [           // the wind getting into its feathers
+    '..........',
+    '..kkk.G.G.',
+    '.kkkkkGGg.',
+    'nkekkgggg.',
+    'nkrrrggggg',
+    '.rRrrbbbkk',
+    '.rRrkkkkkk',
+    '.rrrrkkww.',
+    '..qqqqqw..'
+  ],
+  sleek: [             // up on its legs, head up
+    '..kkk.....',
+    '.kkkkk....',
+    'nkekkgGG..',
+    'nkrrrgggG.',
+    '.rRrrbbbkk',
+    '..rRkkkkkk',
+    '..rrrkkww.',
+    '...qqqqw..',
+    '....l.l...'
+  ],
+  hop: [
+    '.kkk......',
+    'kkkkkG....',
+    'kekkgGGG..',
+    'nrrrggggkk',
+    '.rRrbbbkkk',
+    '.rRkkkkkk.',
+    '.rrrkkww..',
+    '..qqqqw...',
+    '.....ll...'
+  ],
+  wingsUp: [
+    '.......kk.',
+    '..kkk.kbk.',
+    '.kkkkkbk..',
+    'nkekkbkG..',
+    'nkrrrkgggk',
+    '.rRrrggggk',
+    '..rRrrggw.',
+    '...qqqqw..',
+    '....l.l...'
+  ],
+  wingsDown: [
+    '..kkk.....',
+    '.kkkkk....',
+    'nkekkgGG..',
+    'nkrrrgggG.',
+    '.rRrkkkkkk',
+    '..rRkbbbkk',
+    '..rrrkbbk.',
+    '...qqqkbk.',
+    '....l.lk..'
+  ],
+  flyUp: [
+    '......kk..',
+    '.....kbk..',
+    '.kk.kbk...',
+    'kekkkgGG..',
+    'nrrrgggwkk',
+    '.rRrrgggkk',
+    '..qqqqq...',
+    '..........',
+    '..........'
+  ],
+  flyMid: [
+    '..........',
+    '..........',
+    '.kk.......',
+    'kekkkgGG..',
+    'nrrkkkkwkk',
+    '.rRrbbbbkk',
+    '..qqqqq...',
+    '..........',
+    '..........'
+  ],
+  flyDown: [
+    '..........',
+    '..........',
+    '.kk.......',
+    'kekkkgGG..',
+    'nrrrggggkk',
+    '.rRkkkkwkk',
+    '..qkbbk...',
+    '....kbk...',
+    '....kk....'
+  ]
+};
+
+function finchFrame(map, colours, spiky = false) {
+  const img = outlined(10, 9, (g) => {
+    map.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') g.put(x, y, colours[ch]); }));
+  }, C.ink);
+  // shaking the snow out of its feathers: every one of them stood out
+  if (spiky) [[3, 1], [6, 1], [9, 2], [11, 5], [10, 9], [6, 10], [2, 10], [0, 7]].forEach(([x, y]) => { if (!img.alpha(x, y)) img.put(x, y, colours.G); });
+  return img;
+}
+
+export function bullfinch(hen = false) {
+  const c = { ...FINCH, ...(hen ? HEN : COCK) }, m = FINCH_MAPS;
+  return sheet([
+    finchFrame(m.puffed, c), finchFrame(m.ruffled, c),                        // 0-1 a ball in the snow, shivering
+    finchFrame(m.sleek, c), finchFrame(m.hop, c),                             // 2-3 up on its legs, a hop
+    finchFrame(m.wingsUp, c), finchFrame(m.wingsDown, c),                     // 4-5 trying its wings
+    finchFrame(m.puffed, c, true),                                            // 6 shaking the snow off
+    finchFrame(m.flyUp, c), finchFrame(m.flyMid, c), finchFrame(m.flyDown, c)  // 7-9 flying
+  ], 12, 11);
+}
+
 // frame numbers, for the scenes
 export const FRAMES = {
   horse: { size: [BUILDS.horse.w + 2, BUILDS.horse.h + 2], idle: [0, 3], walk: [4, 11], graze: [12, 13], eat: [14, 15] },
@@ -977,7 +1513,10 @@ export const FRAMES = {
   rabbit: { size: [22, 17], sit: [0, 1], hop: [2, 5] },
   bird: { size: [18, 15], perch: 0, struggle: [1, 2], fly: [3, 6] },
   doe: { size: [DEER_BUILD.doe.w + 2, DEER_BUILD.doe.h + 2], idle: [0, 1], walk: [2, 7], leap: 8, nose: 9, frightened: 10 },
-  fawn: { size: [DEER_BUILD.fawn.w + 2, DEER_BUILD.fawn.h + 2], idle: [0, 1], walk: [2, 7], leap: 8, nose: 9, frightened: 10 },
+  fawn: { size: [DEER_BUILD.fawn.w + 2, DEER_BUILD.fawn.h + 2], idle: [0, 1], walk: [2, 7], leap: 8, nose: 9, frightened: 10, struggle: [11, 12], down: [13, 14] },
+  'doe-far': { size: [DEER_BUILD.far.w + 2, DEER_BUILD.far.h + 2], idle: [0, 1], walk: [2, 7], nose: 9 },
+  fox: { size: [FOX_SIZE[0] + 2, FOX_SIZE[1] + 2], idle: [0, 1], walk: [2, 7], leap: 8, shake: [9, 10], swim: [11, 12], lie: [13, 14], rest: 15, haul: [16, 17] },
+  badger: { size: [BADGER_SIZE[0] + 2, BADGER_SIZE[1] + 2], idle: 0, listen: 1, walk: [2, 7], sniff: [8, 9], afraid: 10, asleep: [11, 12] },
   stag: { size: [68, 38], watching: [0, 2], drinking: 3, tired: [4, 5], asleep: [6, 7] },
   moose: { size: [MOOSE_BUILD.w + 2, MOOSE_BUILD.h + 2], graze: [0, 2], rising: 3, looking: [4, 6], stamp: 7, walk: [8, 15] },
   squirrel: { size: [30, 20], sit: [0, 1], alert: 2, run: [3, 6], holding: 7, peek: 8 },
@@ -987,5 +1526,6 @@ export const FRAMES = {
   fish: { size: [22, 15], gasping: [0, 1], flap: [2, 3], held: 4 },
   owlet: { size: [14, 15], sit: [0, 1], call: 2, wobble: [3, 4] },
   tawny: { size: [24, 24], watch: [0, 2], fly: 3 },
-  bee: { size: [13, 11], tired: [0, 1], fly: [2, 3] }
+  bee: { size: [13, 11], tired: [0, 1], fly: [2, 3] },
+  bullfinch: { size: [12, 11], puffed: 0, shiver: 1, sleek: 2, hop: 3, flutter: [4, 5], shake: 6, fly: [7, 9] }
 };

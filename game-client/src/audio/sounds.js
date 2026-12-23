@@ -47,6 +47,20 @@ export const SOUNDS = [
   // ── you: walking, jumping, falling in ──
   { id: 'step-grass', kind: 'sfx', seconds: 0.5, volume: 0.35, text: 'one soft footstep on short grass, single step' },
   { id: 'step-wood', kind: 'sfx', seconds: 0.5, volume: 0.09, text: 'one soft footstep on an old wooden floorboard, single step' },
+  // Hjalmar's road: a heavy armoured step in deep snow, his sword left standing in it, and a fallen tree set down in it
+  { id: 'step-snow', kind: 'sfx', seconds: 0.5, volume: 0.4, text: 'one heavy footstep crunching into deep fresh snow, single step, a faint creak of leather and metal' },
+  { id: 'sword-snow', kind: 'sfx', seconds: 1, volume: 0.55, text: 'a heavy steel sword pushed down into deep snow, a soft crunch and a faint ring of metal' },
+  { id: 'thud-snow', kind: 'sfx', seconds: 1.2, volume: 0.6, text: 'a whole fallen tree dropped onto deep snow, a heavy muffled thump and branches shaking off their snow' },
+  // …and at the frozen brook: the ice cracking under him, the fox in the water
+  { id: 'ice-crack', kind: 'sfx', seconds: 1.2, volume: 0.6, text: 'thin ice on a frozen stream cracking under a heavy foot, a sharp splintering crack that runs off across the ice' },
+  { id: 'ice-water', kind: 'sfx', seconds: 1.2, volume: 0.45, text: 'a small animal thrashing in icy water at the edge of a hole in the ice, splashing, chunks of ice knocking' },
+  { id: 'fox-whine', kind: 'sfx', seconds: 1, volume: 0.35, text: 'a cold frightened fox whimpering once, high and thin, short' },
+  { id: 'shake-off', kind: 'sfx', seconds: 1, volume: 0.4, text: 'a wet dog shaking the water out of its fur, a quick flapping spray of droplets' },
+  // …and in the storm: the wind, the bullfinches down in the snow, his cape spread over them
+  { id: 'storm-wind', kind: 'loop', seconds: 20, volume: 0.6,
+    text: 'a snowstorm at night in a winter forest: a strong cold wind gusting and howling through bare trees and spruces, fine snow hissing past, no people, no music' },
+  { id: 'finch-call', kind: 'sfx', seconds: 0.8, volume: 0.35, text: 'a bullfinch calling once, a soft low piping whistle, short and a little sad, in the cold' },
+  { id: 'cape', kind: 'sfx', seconds: 1, volume: 0.5, text: 'a heavy wool cloak swept round and spread out, a soft whump of thick cloth settling, a faint clink of armour' },
   { id: 'land', kind: 'sfx', seconds: 0.5, volume: 0.4, text: 'a soft landing on grass after a small jump, a light thud' },
   { id: 'splash', kind: 'sfx', seconds: 1.2, volume: 0.55, text: 'a person stepping off the bank into a shallow stream, a splash' },
   { id: 'bounce', kind: 'sfx', seconds: 0.6, volume: 0.45, text: 'a soft springy boing, bouncing on a giant mushroom cap, gentle and playful' },
