@@ -172,19 +172,19 @@ a, button { transition: color 0.2s, text-shadow 0.5s; }
 .plain { font-size: 1rem; color: var(--grey); }
 .plain:hover { color: var(--white); text-shadow: var(--glow); }
 
-/* the window beside the sentence, and the bird on its sill (AtTheWindow.tsx).
-   only where there's room for it */
-.window { display: none; }
+/* the window, and the bird on its sill (AtTheWindow.tsx): beside the sentence
+   where there's room for it, and small, under the way in, where there isn't */
+.window { position: relative; width: 7.5rem; aspect-ratio: 3 / 4; margin: 1rem 0 0.5rem 0.75rem; --bird: 2.4rem; --sill: 0.75rem; }
 @media (min-width: 1011px) and (min-height: 560px) {
   .home { position: relative; }
-  .window { display: block; position: absolute; right: clamp(5rem, 13vw, 15rem); top: 50%; width: clamp(11rem, 16vw, 16rem); aspect-ratio: 3 / 4; translate: 0 -54%; }
+  .window { position: absolute; right: clamp(5rem, 13vw, 15rem); top: 50%; width: clamp(11rem, 16vw, 16rem); margin: 0; translate: 0 -54%; --bird: 4.5rem; --sill: 1.25rem; }
 }
 .window__frame { position: absolute; inset: 0; border: 1px solid var(--line-strong); }
 .window__frame::before, .window__frame::after { content: ""; position: absolute; background: var(--line); }
 .window__frame::before { left: 50%; top: 0; bottom: 0; width: 1px; }
 .window__frame::after { top: 38%; left: 0; right: 0; height: 1px; }
-.window__sill { position: absolute; left: -1.25rem; right: -1.25rem; bottom: -0.5rem; height: 0.5rem; background: var(--black); border: 1px solid var(--line-strong); }
-.window__bird { transform-origin: 50% 100%; position: absolute; left: 56%; bottom: 0; width: 4.5rem; line-height: 0; }
+.window__sill { position: absolute; left: calc(-1 * var(--sill)); right: calc(-1 * var(--sill)); bottom: -0.5rem; height: 0.5rem; background: var(--black); border: 1px solid var(--line-strong); }
+.window__bird { transform-origin: 50% 100%; position: absolute; left: 56%; bottom: 0; width: var(--bird); line-height: 0; }
 .window__bird svg { width: 100%; height: auto; overflow: visible; fill: var(--white); }
 .window__fold { fill: none; stroke: var(--black); stroke-width: 1.5; }
 .window__legs { stroke: var(--white); stroke-width: 1.5; }
