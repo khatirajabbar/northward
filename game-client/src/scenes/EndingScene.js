@@ -880,9 +880,10 @@ export default class EndingScene extends Phaser.Scene {
     const { W, H } = this;
     const card = (thing, depth) => thing.setScrollFactor(0).setDepth(200 + depth);
     hjalmar.see();
-    card(this.add.rectangle(0, 0, W, H, 0x06080c).setOrigin(0, 0), 0);
+    card(this.add.rectangle(0, 0, W, H, 0x000000).setOrigin(0, 0), 0);               // (black, like the page round the game: no edges)
     const feetY = H - 150;
-    card(this.add.rectangle(0, feetY - 10, W, H, 0x0d1119).setOrigin(0, 0), 1);      // snow underfoot, in the dark
+    this.patchOfSnow();
+    const snow = card(this.add.image(W / 2, feetY - 21, 'snow-patch').setOrigin(0.5, 0).setScale(3).setAlpha(0), 1);
     // the snow, coming down slowly; nearer flakes a little bigger, brighter and quicker
     for (let i = 0; i < 80; i++) {
       const near = Math.random();
@@ -908,7 +909,7 @@ export default class EndingScene extends Phaser.Scene {
     this.cameras.main.fadeIn(700, 0, 0, 0);
     bed(this, { 'amb-wind': 0.4 }, 3000);
     this.tweens.add({ targets: eyes, alpha: 1, duration: 1400, delay: 1000 });
-    this.tweens.add({ targets: knight, alpha: 1, duration: 2600, delay: 2600, ease: 'Sine.inOut' });
+    this.tweens.add({ targets: [knight, snow], alpha: 1, duration: 2600, delay: 2600, ease: 'Sine.inOut' });
     this.tweens.add({ targets: words, alpha: 1, duration: 1200, delay: 4600 });
     this.time.delayedCall(6200, () => {
       const { parts, width } = this.guide.keyRow(['e'], 'meet him', 2);
@@ -917,6 +918,29 @@ export default class EndingScene extends Phaser.Scene {
       this.input.once('pointerdown', () => this.meetHim());
       this.canMeet = true;
     });
+  }
+
+  // the little of the snow you can see where he's stood: brightest at his feet,
+  // and gone into the dark a few steps either side (dithered, so it goes softly)
+  patchOfSnow() {
+    if (this.textures.exists('snow-patch')) return;
+    const PW = 170, PH = 30, TONES = ['#0b0f17', '#121824', '#1a2231', '#243043'];
+    const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+    const patch = this.textures.createCanvas('snow-patch', PW, PH);
+    const ctx = patch.getContext();
+    for (let x = 0; x < PW; x++) {
+      const out = Math.abs(x - PW / 2 + 0.5) / (PW / 2);                             // 0 at his feet, 1 at the ends
+      const top = Math.round(3 + out * out * 5 + Math.sin(x * 0.21) + Math.sin(x * 0.083 + 2));
+      for (let y = Math.max(0, top); y < PH; y++) {
+        const down = (y - top) / (PH - top);
+        const light = Math.max(0, 1 - out * out - down * 0.95) * TONES.length;
+        const tone = Math.floor(light + (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16) - 1;
+        if (tone < 0) continue;
+        ctx.fillStyle = TONES[Math.min(tone, TONES.length - 1)];
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    patch.refresh();
   }
 
   meetHim() {
