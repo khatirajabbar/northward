@@ -17,6 +17,7 @@
 // it what's offered here (offer), hands it E (act), and ticks it (update).
 import { play, made } from '../audio/sound.js';
 import { KNIGHT } from '../characters/knight.js';
+import { bareSheet } from './windblown.js';
 import { capeTextures, snowOnHim, SPREAD, SNOWED } from './cape.js';
 
 const ART = 2;
@@ -62,7 +63,7 @@ export default class BirdsInTheStorm {
     capeTextures(scene);
     this.cape = scene.add.image(0, 0, 'knight-cape-0').setScale(scene.size).setDepth(10.2).setVisible(false);
     this.inside = scene.add.image(0, 0, 'knight-cape-in-0').setScale(scene.size).setDepth(10.04).setVisible(false);     // (the dark of it, behind them)
-    this.snowed = scene.add.image(0, 0, snowOnHim(scene, `${KNIGHT}-sit-sheet`, 39)).setScale(scene.size).setDepth(10.05).setAlpha(0);
+    this.snowed = scene.add.image(0, 0, snowOnHim(scene, bareSheet(scene, `${KNIGHT}-sit-sheet`), 39)).setScale(scene.size).setDepth(10.05).setAlpha(0);
 
     // he won't walk on and leave them out there: a step past and he turns back to them
     this.stay = scene.add.rectangle(x + 330, g - 150, 20, 300).setVisible(false);
@@ -280,6 +281,7 @@ export default class BirdsInTheStorm {
     this.snowed.setPosition(k.x, k.y).setFlipX(k.flipX).setAlpha(0);
     play(scene, sfx('cape', 'rustle'), { volume: 0.55 });
     scene.tweens.add({ targets: [this.cape, this.inside], alpha: 1, duration: 220 });
+    scene.tweens.add({ targets: scene.blown, gathered: 1, duration: 220 });          // (it's the one off his back)
     SPREAD.forEach((_, i) => { if (i > 2) scene.time.delayedCall(20 + (i - 2) * 110, () => this.step(i)); });
     // in under it, close up to him
     const way = k.flipX ? -1 : 1;
@@ -296,6 +298,7 @@ export default class BirdsInTheStorm {
       // and the storm can go now: it blows itself out over them
       scene.storm.toward(0);
       scene.tweens.add({ targets: this.snowed, alpha: 1, duration: 5600, delay: 600 });
+      scene.tweens.add({ targets: scene.blown, snow: 1, duration: 5600, delay: 600 });
     });
   }
 
@@ -346,6 +349,8 @@ export default class BirdsInTheStorm {
     // (gathered back round him as it goes, the way it came)
     [...SPREAD.keys()].reverse().slice(0, 5).forEach((i, n) => scene.time.delayedCall(n * 85, () => this.step(i)));
     scene.tweens.add({ targets: [this.cape, this.inside], alpha: 0, duration: 400, delay: 40, onComplete: () => { this.cape.setVisible(false); this.inside.setVisible(false); } });
+    scene.tweens.add({ targets: scene.blown, gathered: 0, duration: 400, delay: 40 });
+    scene.tweens.add({ targets: scene.blown, snow: 0, duration: 260, delay: 300 });
     // (along the top of it, from behind him to the snow in front)
     [[-24, -21], [-6, -28], [12, -26], [30, -17], [48, -9]].forEach(([dx, dy], i) => scene.time.delayedCall(60 + i * 70, () => scene.puff(k.x + way * dx, g + dy, 6)));
     scene.tweens.add({ targets: this.snowed, alpha: 0, duration: 260, delay: 300, onStart: () => scene.puff(k.x, k.y - 30, 8) });

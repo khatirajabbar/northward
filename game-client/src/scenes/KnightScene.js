@@ -16,6 +16,7 @@ import Storm from '../knight/storm.js';
 import BirdsInTheStorm from '../knight/birdsInTheStorm.js';
 import Dawn, { PALE, nightSky, glowTexture } from '../knight/dawn.js';
 import AtDawn from '../knight/atDawn.js';
+import Windblown from '../knight/windblown.js';
 
 // Hjalmar's road: the chapter you can play once the forest road has been
 // walked to its end. A winter night, deep snow under a full moon, and a knight
@@ -109,6 +110,7 @@ export default class KnightScene extends Phaser.Scene {
     this.birds = new BirdsInTheStorm(this, BIRDS_AT);
     this.dawn = new Dawn(this);
     this.atDawn = new AtDawn(this, SIT_AT);
+    this.blown = new Windblown(this, this.player);       // his feather and his cape, in the wind
 
     this.physics.world.setBounds(0, 0, ROAD, height + 400);
     this.cameras.main.setBounds(0, 0, ROAD, height);

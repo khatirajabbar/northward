@@ -140,9 +140,10 @@ export function capeTextures(scene) {
   SNOWED.forEach((snow, i) => canvasTexture(scene, `knight-cape-snow-${i}`, SIZE, (put) => drawCape(put, { snow })));
 }
 
-// the snow that settles on him as he sits there: along the top of his helm,
-// its crest and its plume (the rest of him is under the cape). From his own
-// frame, so it's exactly where he is: `key`, a sheet, `frame`, which of it
+// the snow that settles on him as he sits there: along the top of his helm and
+// its crest (the rest of him is under the cape, and the snow on his feather
+// moves with it: knight/windblown.js). From his own frame, so it's exactly
+// where he is: `key`, a sheet, `frame`, which of it
 export function snowOnHim(scene, key, frame) {
   const out = `${key}-${frame}-snowed`;
   if (scene.textures.exists(out)) return out;
