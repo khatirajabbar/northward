@@ -79,21 +79,27 @@ export const hjalmar = {
 
   // what the journeys board heard from the game service about the account's
   // travelers. an account that hasn't got him yet is given him if the road was
-  // walked in this browser, or if it's on the leaderboard (asked once a visit)
-  learn(characters) {
-    if (!auth.isAuthenticated()) return;
+  // walked in this browser, or if it's on the leaderboard (asked once a visit).
+  // answers once it's known (has() is up to date), or false if the leaderboard
+  // couldn't be reached
+  async learn(characters) {
+    if (!auth.isAuthenticated()) return true;
     const who = auth.user.userId;
     const knight = characters.find((c) => c.characterType === KNIGHT_TYPE);
-    if (knight && knight.isUnlocked) { this.account = who; return; }
-    if (kept(KEPT)) { this.give().catch(shrug); return; }
-    if (this.asked === who) return;
+    if (knight && knight.isUnlocked) { this.account = who; return true; }
+    if (kept(KEPT)) { this.give().catch(shrug); return true; }
+    if (this.asked === who) return true;
     this.asked = who;
-    leaderboard.mine()
-      .then((entries) => {
-        if (!entries.length || !auth.isAuthenticated() || auth.user.userId !== who) return null;
-        this.walked = who;
-        return this.give();
-      })
-      .catch((err) => { this.asked = null; shrug(err); });     // (asked again next time)
+    try {
+      const entries = await leaderboard.mine();
+      if (!entries.length || !auth.isAuthenticated() || auth.user.userId !== who) return true;
+      this.walked = who;
+    } catch (err) {
+      this.asked = null;                             // (asked again next time)
+      shrug(err);
+      return false;
+    }
+    this.give().catch((err) => { this.asked = null; shrug(err); });
+    return true;
   }
 };

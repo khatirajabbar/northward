@@ -1051,7 +1051,7 @@ export default class ForestScene extends Phaser.Scene {
         done: () => this.fawn.done, until: () => this.fawnX + 460, sight: null,
         where: () => null },
       { id: 'owl', text: 'put the owl chick back in its nest',
-        done: () => this.owl.done, until: () => (this.owl.holding || Math.abs(this.owl.x - this.owl.from - 90) > 20 ? Infinity : this.owl.treeX + 400),
+        done: () => this.owl.done, until: () => (this.owl.holding ? Infinity : Math.max(this.owl.treeX + 400, this.owl.x + 300)),
         sight: () => this.owl.treeX, where: () => this.owl.where() },
       { id: 'acorns', text: 'pick up the three acorns someone dropped',
         done: () => this.squirrel.count === 3 || this.squirrel.done, until: () => this.squirrelX + 220,
@@ -1664,7 +1664,7 @@ export default class ForestScene extends Phaser.Scene {
     // you've stopped, so they aren't over your head the whole walk. (on the
     // horse E means getting off, so nothing is put down from up there)
     this.stillMs = onGround && vx < 5 ? (this.stillMs || 0) + this.game.loop.delta : 0;
-    let unsaid = false;
+    let unsaid = !!(foxOffer && foxOffer.quiet && action === foxOffer.action) && this.stillMs < 350;
     if (!label && !this.riding && !this.resting && this.carryingCat) {
       label = 'put down the cat'; action = 'putdowncat';
       unsaid = this.stillMs < 350;

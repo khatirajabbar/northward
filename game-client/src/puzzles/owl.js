@@ -13,6 +13,10 @@
 // wheel, and the cart stays where it is. Then pick up the chick, climb up on
 // the cart, and put it back in the hole.
 //
+// Nothing here can go wrong for good: wherever the cart's been wedged and
+// whatever's in your hands, you can put it down again (E, anywhere on the
+// ground), take the stone out, and push the cart somewhere better.
+//
 // Like the other puzzles it owns its sprites and its state; ForestScene asks
 // it for a prompt (offer), hands it actions (act), ticks it (update), and asks
 // how fast you may go (pace).
@@ -38,7 +42,7 @@ const AXLE_DX = 8, AXLE_UP = 9 * ART, WHEEL_R = 8.6 * ART;
 const PUSH = 80;               // how fast you can push it (px a second)
 const ROLL = 260;              // how hard it rolls down a slope
 const ROLL_MAX = 200;          // …and how fast it can get
-const REACH = 34;              // how near the hole you have to be to put the chick in
+const REACH = 56;              // how near the hole you have to be to put the chick in: a cart a bit to one side will do
 const NEAR = 40;               // how near the chick or the stone to pick it up
 const STILL = 0.012;           // slopes gentler than this, it doesn't roll
 
@@ -122,7 +126,12 @@ export default class OwlPuzzle {
     return 0;
   }
 
-  underHole() { return Math.abs(this.x + (BOX[0] + BOX[1]) / 2 - this.holeX) < 26; }
+// is the cart near enough under the hole? (it is if you can reach the hole from
+  // some part of it: with your toes at its very edge, you're 6 out past it)
+  underHole() {
+    const nearest = Math.max(this.x + BOX[0] - 6, Math.min(this.x + BOX[1] + 6, this.holeX));
+    return Math.abs(nearest - this.holeX) < REACH - 4;
+  }
 
   // ── where things are, and what E does ──
 
@@ -137,27 +146,43 @@ export default class OwlPuzzle {
     return [this.chick.x, g - 50];
   }
 
+  // (`quiet`: only said once you've stopped, or it'd be over your head the whole way)
   offer(px, onGround) {
     const scene = this.scene;
     if (this.done || scene.riding || scene.resting) return null;
     const side = this.against();
+    const underIt = Math.abs(px - this.holeX) < 60;
+    const steady = this.wedged || Math.abs(this.slopeAt(this.x)) <= STILL;
+    // (up on a fallen trunk or a mushroom isn't the place to put anything down)
+    const raised = scene.player.body.bottom < this.floor(px) - 10;
     if (this.holding === 'chick') {
-      if (this.onCart() && Math.abs(px - this.holeX) < REACH) return { label: 'put it back in the nest', action: 'owl-home' };
-      if (!this.onCart() && Math.abs(px - this.holeX) < 60) return { label: "too high — i'll need something to stand on", keys: [], hint: true };
-      // one thing in your hands at a time: by the stone, put the chick down first
-      if (onGround && !this.wedged && Math.abs(px - this.stoneX) < NEAR) return { label: 'put the chick down first', action: 'owl-putchick' };
-      return null;
+      if (this.onCart()) {
+        if (Math.abs(px - this.holeX) < REACH) return { label: 'put it back in the nest', action: 'owl-home' };
+        if (this.underHole()) return { label: 'a step nearer the tree', keys: [px > this.holeX ? 'left' : 'right'], hint: true };
+        return { label: "can't reach — the cart has to be under the hole", keys: [], hint: true };
+      }
+      if (!onGround || raised) return null;
+      // the cart's ready: up you get
+      if (this.underHole() && steady && Math.abs(px - this.x) < 90) return { label: 'climb up on the cart', keys: ['up'], hint: true };
+      // the cart's no good where it is: your hands have to be free to move it
+      if (side && !this.underHole()) return { label: 'put the chick down, to move the cart', action: 'owl-putchick' };
+      if (!this.wedged && Math.abs(px - this.stoneX) < NEAR) return { label: 'put the chick down first', action: 'owl-putchick' };
+      if (underIt) return { label: 'too high from here — put the chick down', action: 'owl-putchick' };
+      return { label: 'put the chick down', action: 'owl-putchick', quiet: true };
     }
     if (!onGround) return null;
     if (this.holding === 'stone') {
-      if (side) return { label: 'wedge the wheel', action: 'owl-wedge' };
+      if (side) return { label: this.underHole() ? 'wedge the wheel' : "wedge the wheel (it's not under the hole yet)", action: 'owl-wedge' };
+      if (this.onCart() || raised) return null;
       if (Math.abs(px - this.chick.x) < NEAR) return { label: 'put the stone down first', action: 'owl-drop' };
-      return null;
+      return { label: 'put the stone down', action: 'owl-drop', quiet: true };
     }
+    // the cart where it should be, the chick's what you want; if it isn't, the stone
+    const chick = Math.abs(px - this.chick.x) < NEAR ? { label: 'pick up the owl chick', action: 'owl-chick' } : null;
+    if (chick && this.wedged && this.underHole()) return chick;
     if (this.wedged && side) return { label: 'take the stone out', action: 'owl-unwedge' };
     if (!this.wedged && this.stone.visible && Math.abs(px - this.stoneX) < NEAR) return { label: 'pick up the stone', action: 'owl-stone' };
-    if (Math.abs(px - this.chick.x) < NEAR) return { label: 'pick up the owl chick', action: 'owl-chick' };
-    return null;
+    return chick;
   }
 
   act(action) {
@@ -184,7 +209,7 @@ export default class OwlPuzzle {
       this.v = 0;
       this.placeStone();
       play(scene, 'crunch', { volume: 0.4 });
-      if (!this.said.wedged) { this.said.wedged = true; scene.showThought("that'll hold it.", 2400); }
+      if (!this.said.wedged && this.underHole()) { this.said.wedged = true; scene.showThought("that'll hold it.", 2400); }
       return true;
     }
     if (action === 'owl-unwedge') {

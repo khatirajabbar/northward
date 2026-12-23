@@ -4,6 +4,7 @@ import { auth } from '../services/auth.js';
 import { clock, decodeProgress } from '../services/progress.js';
 import { hjalmar } from '../services/hjalmar.js';
 import { setOut } from './CharacterSelectScene.js';
+import { KNIGHT } from '../characters/knight.js';
 import Roadside from '../ui/roadside.js';
 import Board from '../ui/board.js';
 
@@ -43,6 +44,8 @@ export default class SessionSelectScene extends Phaser.Scene {
     this.confirmed = false;
     this.mode = 'pick';          // pick → (room →) forget?
     this.slots = [];
+    this.greeted = false;        // the board has said Hjalmar's waiting
+    this.choosing = false;       // you've started going up and down the list
     this.loadSlots();
 
     const key = (name, fn) => this.input.keyboard.on(`keydown-${name}`, fn);
@@ -66,7 +69,7 @@ export default class SessionSelectScene extends Phaser.Scene {
       failed = true;
     }
     if (!this.scene.isActive()) return;
-    if (!failed) hjalmar.learn(characters);       // (has this account met the knight yet?)
+    if (!failed) this.askAfterHjalmar(characters);
 
     this.slots = sessions
       .filter((session) => !session.isCompleted)
@@ -85,6 +88,24 @@ export default class SessionSelectScene extends Phaser.Scene {
     this.buildMenu();
   }
 
+  // has this account walked the road to its end, with Hjalmar still to meet?
+  // usually known at once. but it can be up to the leaderboard to say, and that
+  // may still be waking (services/wake.js): then the board says so when it hears
+  async askAfterHjalmar(characters, tries = 4) {
+    const known = await hjalmar.learn(characters);
+    if (!this.scene.isActive()) return;
+    if (!known && tries > 1) { this.time.delayedCall(8000, () => this.askAfterHjalmar(characters, tries - 1)); return; }
+    this.greetHjalmar();
+  }
+
+  hjalmarWaits() { return hjalmar.has() && !hjalmar.seen(); }
+
+  // he's waiting, and the board doesn't say so yet: say so (once nothing's being asked on it)
+  greetHjalmar() {
+    if (this.greeted || this.confirmed || this.mode !== 'pick' || !this.board.rows.length || !this.hjalmarWaits()) return;
+    this.buildMenu();
+  }
+
   buildMenu() {
     const pad = (v) => String(v).padStart(2, '0');
     const items = this.slots.map((slot) => {
@@ -92,7 +113,14 @@ export default class SessionSelectScene extends Phaser.Scene {
       const place = SCENE_LABELS[slot.session.currentScene] || 'morning';
       return { slot, label: `${slot.name} · ${place}`, short: place, note: `${pad(d.getDate())}.${pad(d.getMonth() + 1)}`, bin: true };
     });
-    items.push({ slot: { newJourney: true }, label: 'a new journey' });
+    // till he's been met, that's what the last plank says, and it's the one
+    // chosen, with him walking under the board. (it leads where a new journey
+    // always does: to choosing who sets out)
+    const waits = this.hjalmarWaits() && !this.roomFor;
+    items.push({ slot: { newJourney: true, travelerId: waits ? KNIGHT : null }, label: waits ? 'a new traveler is waiting' : 'a new journey' });
+    // (heard late, it doesn't take the choice away once you've started choosing)
+    if (waits && !this.greeted && !this.choosing) this.board.chosen = items.length - 1;
+    if (waits) this.greeted = true;
     // the one walking under the board is whoever's journey you're looking at
     this.board.onChoose = (item) => { if (item.slot.travelerId) this.roadside.setTraveler(item.slot.travelerId); };
     this.board.menu(items, (item, i) => this.picked(item, i), { onBin: (item, i) => this.askToForget(i) });
@@ -131,6 +159,7 @@ export default class SessionSelectScene extends Phaser.Scene {
   }
 
   move(dir) {
+    this.choosing = true;
     if (this.mode === 'forget') this.cancel();
     this.board.move(dir);
   }
@@ -156,6 +185,7 @@ export default class SessionSelectScene extends Phaser.Scene {
   // "forget this journey?" — asked on its own plank, with the keys to answer underneath
   askToForget(index) {
     if (this.confirmed || !this.slots[index]) return;
+    this.choosing = true;
     if (this.mode === 'forget') this.board.setRow(this.pending, null);
     this.backTo = this.mode === 'room' ? 'room' : 'pick';
     this.mode = 'forget';
@@ -170,6 +200,7 @@ export default class SessionSelectScene extends Phaser.Scene {
       this.board.setRow(this.pending, null);
       this.mode = this.backTo;
       this.showKeys();
+      this.greetHjalmar();                          // (if that was heard while it was asking)
       return;
     }
     if (this.mode === 'room') {
@@ -179,6 +210,7 @@ export default class SessionSelectScene extends Phaser.Scene {
       this.board.setRow(this.slots.length, null);
       if (this.notice) { this.notice.destroy(); this.notice = null; }
       this.showKeys();
+      this.greetHjalmar();                          // (if that was heard while it was asking)
       return;
     }
     this.signOut();
