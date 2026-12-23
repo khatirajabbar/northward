@@ -1,9 +1,11 @@
 import Link from "next/link";
+import AtTheWindow from "@/components/AtTheWindow";
 import Path from "@/components/Path";
 import Shuffle from "@/components/Shuffle";
 import Words from "@/components/Words";
 
-// The home page: one sentence, and a way in. Nothing of the game is shown.
+// The home page: one sentence, a way in, and the bird it's about. Nothing of
+// the game is shown.
 export default function Home() {
   return (
     <>
@@ -22,6 +24,7 @@ export default function Home() {
           how to play
         </Link>
       </div>
+      <AtTheWindow />
     </section>
     <Words />
     </>

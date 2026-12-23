@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- The picture shown when someone shares the site's link: src/app/opengraph-image.png.
+     To redraw it, from the web folder:
+     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+       --allow-file-access-from-files --window-size=1200,630 --screenshot=src/app/opengraph-image.png scripts/share-picture.html -->
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: sans; src: url("../src/app/fonts/albert-sans.woff2"); font-weight: 100 900; }
+  @font-face { font-family: mono; src: url("../src/app/fonts/dm-mono.woff2"); font-weight: 300; }
+  * { margin: 0; box-sizing: border-box; }
+  body { width: 1200px; height: 630px; background: #000; color: #f1f2f2; font-family: sans; position: relative; overflow: hidden; -webkit-font-smoothing: antialiased; }
+  .path { position: absolute; left: 72px; top: 68px; font: 300 22px mono; color: #8c8c8c; }
+  h1 { position: absolute; left: 68px; top: 172px; width: 640px; font-weight: 200; font-size: 62px; line-height: 1.12; letter-spacing: -0.02em; }
+  h1 span { color: #8c8c8c; }
+  .foot { position: absolute; left: 72px; bottom: 66px; font-weight: 300; font-size: 26px; color: #8c8c8c; }
+  .foot b { font-weight: 300; color: #f1f2f2; }
+  .frame { position: absolute; right: 128px; top: 104px; width: 294px; height: 392px; border: 2px solid #5a5a5a; }
+  .frame::before, .frame::after { content: ""; position: absolute; background: #2e2e2e; }
+  .frame::before { left: 50%; top: 0; bottom: 0; width: 2px; }
+  .frame::after { top: 38%; left: 0; right: 0; height: 2px; }
+  .sill { position: absolute; right: 100px; top: 496px; width: 350px; height: 14px; border: 2px solid #5a5a5a; background: #000; }
+  svg { position: absolute; right: 172px; top: 391px; width: 118px; fill: #f1f2f2; overflow: visible; }
+</style>
+<p class="path">~/northward</p>
+<h1>every morning a bird sings at your window, and then it flies north. <span>today you follow it.</span></h1>
+<p class="foot"><b>northward</b> · a quiet adventure. plays in your browser.</p>
+<div class="frame"></div>
+<div class="sill"></div>
+<svg viewBox="0 0 90 80">
+  <path d="M4 66 L30 45 Q33 24 51 17 Q63 13 69 22 L83 27 L70 31 Q70 53 50 61 L30 62 Z" />
+  <path d="M26 60 L58 36 Q59 50 44 57" fill="none" stroke="#000" stroke-width="1.5" />
+  <path d="M44 61 V79 M52 59 V79" stroke="#f1f2f2" stroke-width="1.5" />
+</svg>
