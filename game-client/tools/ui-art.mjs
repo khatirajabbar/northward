@@ -226,7 +226,7 @@ export function buildAll() {
   return {
     note: note(), 'note-tall': note(158), 'note-long': note(180), 'note-longer': note(202), tag: tag(), marker: marker(), checkbox: checkbox(), tick: tick(),
     title: title(), bin: bin(), sign: sign(), 'sign-8': sign({ planks: 8 }), 'sign-9': sign({ planks: 9 }), rope: rope(), fullscreen: fullscreen(), sound: sound(), 'sound-off': sound({ off: true }), button: button(), 'button-down': button({ down: true }),
-    'key-e': key('E'), 'key-i': key('I'), 'key-f': key('F'), 'key-x': key('X'), 'key-down': key('↓'), 'key-left': key('←'), 'key-right': key('→'), 'key-up': key('↑'),
+    'key-e': key('E'), 'key-i': key('I'), 'key-f': key('F'), 'key-x': key('X'), 'key-s': key('S'), 'key-down': key('↓'), 'key-left': key('←'), 'key-right': key('→'), 'key-up': key('↑'),
     'key-shift': key('shift', { wide: true }), 'key-esc': key('esc', { wide: true }), 'turn-phone': turnPhone()
   };
 }

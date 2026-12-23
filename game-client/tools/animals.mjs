@@ -1221,8 +1221,7 @@ export function bee() {
 const BIRD = { b: [0x4a3a28, 0x6b5135, 0x8a6d49, 0xc9b08a], beak: 0xd9a441 };
 
 // perched, with its wings shut, half-raised, or beating — the struggle in the thorns
-function birdPerch(wing) {
-  const b = BIRD.b;
+function birdPerch(wing, b = BIRD.b) {
   return outlined(14, 12, (g) => {
     g.rect(10, 7, 4, 2, b[0]);                                                               // tail
     g.ellipse(7, 7, 4.2, 3.2, b[1]); g.ellipse(5.6, 8.4, 2.6, 1.6, b[3]);                    // body, pale breast
@@ -1235,8 +1234,7 @@ function birdPerch(wing) {
   }, C.ink);
 }
 
-function birdFly(beat) {
-  const b = BIRD.b;
+function birdFly(beat, b = BIRD.b) {
   return outlined(16, 13, (g) => {
     const y = [6, 7, 7, 6][beat];
     g.rect(11, y, 4, 2, b[0]); g.put(15, y - 1, b[0]);                                       // tail spread behind
@@ -1255,6 +1253,60 @@ function birdFly(beat) {
 
 export function bird() {
   return sheet([birdPerch(0), birdPerch(1), birdPerch(2), birdFly(0), birdFly(1), birdFly(2), birdFly(3)], 18, 15);
+}
+
+// ── the small life of the road (src/world/life.js): nobody you have to help,
+// only who else is about ──
+
+// the great tits that hop about on the road in twos and threes: blue-grey and
+// yellow, so nobody takes one for the brown bird from the window. standing,
+// head down pecking, and flying
+const TIT = [0x2f3f4a, 0x56788a, 0x87a9b5, 0xecd05c];
+function titPeck() {
+  const b = TIT;
+  return outlined(14, 12, (g) => {
+    g.rect(10, 4, 4, 2, b[0]);                                                               // tail up
+    g.ellipse(7, 7, 4.2, 3, b[1]); g.ellipse(5.8, 8.6, 2.6, 1.4, b[3]);
+    g.ellipse(3.2, 8.4, 2.6, 2.4, b[1]); g.ellipse(3.6, 7.6, 1.4, 1.1, b[2]);                // head down at the ground
+    g.put(1, 10, BIRD.beak); g.put(1, 11, BIRD.beak); g.put(2, 8, EYE);
+    g.ellipse(8.4, 6.4, 3, 1.7, b[0]); g.hline(7, 6, 3, b[2]);
+    g.put(6, 10, BIRD.beak); g.put(6, 11, BIRD.beak); g.put(8, 10, BIRD.beak); g.put(8, 11, BIRD.beak);
+  }, C.ink);
+}
+export function tit() {
+  const b = TIT;
+  return sheet([birdPerch(0, b), titPeck(), birdFly(0, b), birdFly(1, b), birdFly(2, b), birdFly(3, b)], 18, 15);
+}
+
+// a butterfly: wings open, half shut, shut (no outline: it's too small to carry one)
+export function butterfly(wing, edge) {
+  const one = (open) => {
+    const g = new Img(9, 8);
+    if (open === 2) { g.poly([[4, 4], [1, 0], [0, 2], [1, 4]], wing); g.poly([[4, 4], [7, 0], [8, 2], [7, 4]], wing); g.rect(2, 5, 2, 2, wing); g.rect(5, 5, 2, 2, wing);
+      g.put(0, 1, edge); g.put(1, 0, edge); g.put(8, 1, edge); g.put(7, 0, edge); }
+    if (open === 1) { g.poly([[4, 4], [2, 0], [2, 4]], wing); g.poly([[4, 4], [6, 0], [6, 4]], wing); g.put(3, 5, wing); g.put(5, 5, wing); g.put(2, 0, edge); g.put(6, 0, edge); }
+    if (open === 0) { g.rect(4, 0, 3, 4, wing); g.rect(4, 4, 2, 2, wing); g.put(6, 0, edge); g.put(6, 1, edge); }
+    g.vline(4, 4, 2, 0x4a3426);
+    return g;
+  };
+  return sheet([one(2), one(1), one(0)], 9, 8);
+}
+
+// a frog on the bank: sitting, its throat out, and stretched out in a leap
+const FROG = [0x3d5a2c, 0x5f8a3c, 0x8bb457, 0xdfe3b0];
+export function frog() {
+  const f = FROG;
+  const sit = (throat) => outlined(12, 9, (g) => {
+    g.ellipse(6.4, 5.6, 4.4, 2.8, f[1]); g.ellipse(7, 4.6, 2.8, 1.4, f[2]);
+    g.ellipse(3.2, 4, 2.4, 1.9, f[1]); g.rect(2, 1, 2, 2, f[2]); g.put(2, 2, EYE);           // head, and the eye standing up from it
+    g.ellipse(2.8, 5.8, throat ? 2 : 1.4, throat ? 1.6 : 1, f[3]);
+    g.rect(7, 7, 4, 2, f[0]); g.rect(3, 7, 2, 2, f[1]);
+  }, C.ink);
+  const leap = outlined(16, 9, (g) => {
+    g.ellipse(6, 4, 4.4, 2.2, f[1]); g.ellipse(6, 3.2, 2.8, 1, f[2]); g.rect(2, 1, 2, 2, f[2]); g.put(2, 2, EYE);
+    g.hline(3, 6, 4, f[3]); g.line(9, 4, 13, 6, f[0]); g.line(9, 5, 13, 7, f[0]); g.hline(13, 7, 3, f[0]); g.line(3, 5, 1, 7, f[1]);
+  }, C.ink);
+  return sheet([sit(false), sit(true), leap], 18, 11);
 }
 
 // ── the bullfinches, down in the snow in Hjalmar's storm ──

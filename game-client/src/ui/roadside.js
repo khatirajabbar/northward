@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { worldScale } from '../characters/lpc.js';
 import { CREAM } from './guide.js';
 import { bed } from '../audio/sound.js';
+import Clouds from '../world/clouds.js';
 
 // The road north, early in the day, sliding slowly by: a traveler walking, and
 // a little way ahead of them the bird they are following, with the game's name
@@ -44,6 +45,7 @@ export default class Roadside {
     // ── sky, and the three lines of trees behind the road ──
     scene.cameras.main.setBackgroundColor('#6fa3bd');
     scene.add.image(0, 0, 'woods-sky').setOrigin(0, 0).setScale(ART).setDepth(-30);
+    this.clouds = new Clouds(scene);
     this.layers = [['woods-far', 0.1, -24], ['woods-mid', 0.22, -23], ['woods-near', 0.4, -22]].map(([key, factor, depth]) => {
       const layer = scene.add.tileSprite(0, 0, width, height, key).setOrigin(0, 0).setTileScale(ART, ART).setDepth(depth);
       layer.factor = factor;
@@ -153,6 +155,7 @@ export default class Roadside {
     const step = Math.min(delta, 50);
     walk.travel += 220 * STROLL * step / 1000;
     walk.time += step;
+    this.clouds.update(walk.travel, step);
     this.place();
   }
 }

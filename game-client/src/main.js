@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import BootScene from './scenes/BootScene.js';
+import LarderScene from './scenes/LarderScene.js';
 import LoginScene from './scenes/LoginScene.js';
 import SessionSelectScene from './scenes/SessionSelectScene.js';
 import CharacterSelectScene from './scenes/CharacterSelectScene.js';
@@ -31,7 +32,7 @@ const config = {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH
   },
-  scene: [BootScene, LoginScene, SessionSelectScene, CharacterSelectScene, MorningScene, ForestScene, EndingScene, KnightScene, PauseScene]
+  scene: [BootScene, LarderScene, LoginScene, SessionSelectScene, CharacterSelectScene, MorningScene, ForestScene, EndingScene, KnightScene, PauseScene]
 };
 
 const game = new Phaser.Game(config);

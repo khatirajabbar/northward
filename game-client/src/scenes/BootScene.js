@@ -2,7 +2,6 @@ import Phaser from 'phaser';
 import { loadLpcCharacter, createLpcAnims } from '../characters/lpc.js';
 import { loadAnimals, createAnimalAnims } from '../characters/animals.js';
 import { loadKnight, KNIGHT, KNIGHT_ARMED } from '../characters/knight.js';
-import { loadSounds } from '../audio/sound.js';
 import { encodeProgress } from '../services/progress.js';
 import { auth } from '../services/auth.js';
 
@@ -25,7 +24,7 @@ export default class BootScene extends Phaser.Scene {
     if (document.fonts) document.fonts.load('20px northward').then(() => waiting.forEach((text) => { if (text.active) text.updateText(); }));
 
     // how far along it is: a thin line that fills under the words (the first
-    // visit on a slow phone has a few megabytes to fetch: pictures, music)
+    // visit on a slow phone has a couple of megabytes of pictures to fetch)
     const barW = 240, barY = height / 2 + 70;
     this.add.rectangle(width / 2, barY, barW, 2, 0xf7efd9, 0.15);
     const bar = this.add.rectangle(width / 2 - barW / 2, barY, barW, 2, 0xf7efd9, 0.8).setOrigin(0, 0.5).setScale(0, 1);
@@ -49,7 +48,7 @@ export default class BootScene extends Phaser.Scene {
 
     // The forest — drawn by tools/forest-art.mjs: sky, the tree lines behind
     // the road, the ground, and every prop along the way
-    ['sky', 'far', 'mid', 'near', 'ground', 'fringe',
+    ['sky', 'cloud-a', 'cloud-b', 'cloud-c', 'cloud-d', 'far', 'mid', 'near', 'ground', 'fringe',
       'spruce-a', 'spruce-b', 'spruce-c', 'pine-a', 'birch-a', 'birch-b', 'oak-a', 'bush-a', 'bush-b',
       'tuft-a', 'tuft-b', 'tuft-c', 'flower-white', 'flower-yellow', 'flower-pink', 'fern', 'pebble', 'stump',
       'carrot', 'mound-a', 'mound-b', 'pond',
@@ -63,12 +62,11 @@ export default class BootScene extends Phaser.Scene {
       'nest-bough', 'nest', 'bird-fallen', 'grave-mound', 'fire-pit', 'fire-logs', 'stick'
     ].forEach((name) => this.load.image(`woods-${name}`, `assets/woods/${name}.png`));
     loadAnimals(this);
-    loadSounds(this);         // only the ones that have been made (tools/audio.mjs)
 
     // The guide — drawn by tools/ui-art.mjs: the note, the task tag, the keys,
     // and the game's own pixel font (plain for paper, edged for over the world)
     ['title', 'bin', 'sign', 'sign-8', 'sign-9', 'rope', 'note', 'note-tall', 'note-long', 'note-longer', 'tag', 'marker', 'checkbox', 'tick',
-      'key-e', 'key-i', 'key-f', 'key-x', 'key-left', 'key-right', 'key-up', 'key-down', 'key-shift', 'key-esc']
+      'key-e', 'key-i', 'key-f', 'key-x', 'key-s', 'key-left', 'key-right', 'key-up', 'key-down', 'key-shift', 'key-esc']
       .forEach((name) => this.load.image(`ui-${name}`, `assets/ui/${name}.png`));
     this.load.bitmapFont('px', 'assets/ui/font.png', 'assets/ui/font.xml');
     this.load.bitmapFont('px-edged', 'assets/ui/font-edged.png', 'assets/ui/font-edged.xml');
@@ -81,7 +79,8 @@ export default class BootScene extends Phaser.Scene {
     createLpcAnims(this, KNIGHT_ARMED);
     createAnimalAnims(this);
 
-    this.time.delayedCall(800, () => {
+    this.scene.launch('LarderScene');         // the music and the sounds, fetched from here on
+    this.time.delayedCall(150, () => {
       if (this.knightTrial()) return;
       this.scene.start('LoginScene');
     });

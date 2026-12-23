@@ -9,6 +9,7 @@ import { FOREST_SCALE, FEET, setTravelerBody } from '../characters/lpc.js';
 import { FLAGS, clock, tickClock, decodeProgress } from '../services/progress.js';
 import { CREDITS } from '../credits.js';
 import Guide, { INK, CREAM } from '../ui/guide.js';
+import { showPostcard } from '../ui/postcard.js';
 import { play, bed, level, fade, steps, nearness } from '../audio/sound.js';
 import { speak, warmVoice } from '../audio/voice.js';
 
@@ -812,7 +813,10 @@ export default class EndingScene extends Phaser.Scene {
       foot: `♥ kindness ${this.finalKindness}   ·   time ${Number(hours) * 60 + Number(minutes)}:${seconds}`,
       okay: 'continue',
       dim: 0.1
-    }, () => this.showCredits());
+    }, () => showPostcard(this, {
+      flags, cat: did(FLAGS.cat), you: this.characterId, them: this.companionId,
+      kindness: this.finalKindness, time: `${Number(hours) * 60 + Number(minutes)}:${seconds}`
+    }, () => this.showCredits()));
   }
 
   // the title and the credits, written over the field with the fire still going

@@ -103,7 +103,9 @@ export default class MoosePuzzle {
 
   // out of the trees behind you
   come() {
-    const scene = this.scene, x = scene.player.x - COMES_FROM;
+    const scene = this.scene;
+    // (the view leans the way you're walking: never start it where it can be seen appearing)
+    const x = Math.min(scene.player.x - COMES_FROM, scene.cameras.main.worldView.x - this.moose.displayWidth / 2 - 10);
     this.mood = 'closing';
     this.breath = BREATH;
     this.still = 0;

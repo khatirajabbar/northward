@@ -28,8 +28,26 @@ const given = new Map();          // id → the volume we last gave it. Phaser's
                                   // starting from that would start from the wrong place
 const fading = new Map();         // id → the fade in progress on it
 
+// The sounds are fetched after the game has opened, not before: no browser lets
+// a page make a sound until you've pressed something, and they're three times
+// the size of everything else together. scenes/LarderScene.js calls this, and
+// stays for the whole visit. What's needed first comes first; a loop asked for
+// before it's arrived is remembered, and fades in when it does.
+const FIRST = ['music-title', 'amb-morning', 'ui-sign', 'ui-knock', 'ui-paper', 'ui-tick', 'step-wood'];
+const LAST = ['music-forest', 'amb-dusk', 'amb-night', 'music-night', 'music-ending', 'storm-wind'];
+const wanted = new Map();         // id → the level asked for, while it's still on its way
+
 export function loadSounds(scene) {
-  MADE.forEach((id) => scene.load.audio(key(id), URL_OF[id]));
+  const place = (id) => (FIRST.includes(id) ? FIRST.indexOf(id) - 100 : LAST.includes(id) ? LAST.indexOf(id) + 100 : 0);
+  [...MADE].sort((a, b) => place(a) - place(b)).forEach((id) => {
+    scene.load.once(`filecomplete-audio-${key(id)}`, () => {
+      if (!wanted.has(id)) return;
+      const amount = wanted.get(id);
+      wanted.delete(id);
+      fade(scene, id, amount);
+    });
+    scene.load.audio(key(id), URL_OF[id]);
+  });
 }
 
 const ready = (scene, id) => MADE.has(id) && scene.cache.audio.exists(key(id));
@@ -83,7 +101,10 @@ export function level(scene, id, amount) {
 // ease a loop to a level over a while (to 0: and then it stops)
 export function fade(scene, id, amount, ms = 1500) {
   const sound = amount > 0 ? loop(scene, id) : looping.get(id);
-  if (!sound) return;
+  if (!sound) {
+    if (amount > 0 && MADE.has(id)) wanted.set(id, amount); else wanted.delete(id);
+    return;
+  }
   if (fading.has(id)) fading.get(id).stop();                  // a new fade takes over from where the last one got to
   const now = { volume: given.get(id) ?? 0 };
   fading.set(id, scene.tweens.add({ targets: now, volume: loudest(id) * amount, duration: ms,
@@ -95,6 +116,7 @@ export function fade(scene, id, amount, ms = 1500) {
 }
 
 export function bed(scene, levels, ms = 1500) {
+  [...wanted.keys()].forEach((id) => { if (!(id in levels)) wanted.delete(id); });
   [...looping.keys()].forEach((id) => { if (!(id in levels)) fade(scene, id, 0, ms); });
   Object.entries(levels).forEach(([id, amount]) => fade(scene, id, amount, ms));
 }

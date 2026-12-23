@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import Guide from '../ui/guide.js';
+import Jump from '../characters/jump.js';
 import { FEET, setTravelerBody, worldScale, jumpSnap } from '../characters/lpc.js';
 import { KNIGHT, KNIGHT_ARMED, knightEyes } from '../characters/knight.js';
 import { bed, fade, steps, play, made } from '../audio/sound.js';
@@ -94,6 +95,8 @@ export default class KnightScene extends Phaser.Scene {
     this.wasOnGround = true;
     // his breath, clouding at his visor in the cold
     this.time.addEvent({ delay: 2300, loop: true, callback: () => this.breathe() });
+
+    this.jumping = new Jump();
 
     // ── who he meets ──
     this.rabbit = new ShyRabbit(this, RABBIT_AT);
@@ -348,7 +351,8 @@ export default class KnightScene extends Phaser.Scene {
     }
     this.stillFor = onGround && !left && !right && !scrambling && !this.busy && !this.sitting ? this.stillFor + dt : 0;
     if (!onGround) anim('jump');
-    if (jump && onGround && !this.sitting && !this.busy && !this.ended && !scrambling) this.player.setVelocityY(-340 * this.snap);
+    const upNow = this.jumping.ask(this.time.now, jump, onGround, body.velocity.y);
+    if (upNow && !this.sitting && !this.busy && !this.ended && !scrambling) this.player.setVelocityY(-340 * this.snap);
 
     // how he sounds to an animal: walking in all that armour, or jumping, is
     // loud; going gently, or standing still, isn't
