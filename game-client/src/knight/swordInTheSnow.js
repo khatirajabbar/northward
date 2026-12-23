@@ -35,7 +35,7 @@ export default class SwordInTheSnow {
   }
 
   // where its middle is, stood point down in the snow (its point hidden in it)
-  standingY() { return this.scene.groundY + 2 - this.long / 2; }
+  standingY() { return this.scene.groundY + 1 - this.long / 2; }
 
   get planted() { return this.state === 'planted'; }
 
@@ -56,26 +56,28 @@ export default class SwordInTheSnow {
   plant() {
     const scene = this.scene, k = scene.player, g = scene.groundY;
     this.busy = true;
-    this.stepTo(this.x - 30, () => {
-      k.setFlipX(false).play(`${KNIGHT_ARMED}-haul`);              // reaching back over his shoulder for it
-      scene.time.delayedCall(300, () => {
+    this.stepTo(this.x - 15, () => {
+      k.setFlipX(false).play(`${KNIGHT_ARMED}-back`);              // reaching back over his shoulder for it
+      scene.time.delayedCall(420, () => {
         scene.look = KNIGHT;
-        k.play(`${KNIGHT}-haul`);
-        this.blade.setVisible(true).setDepth(10.5).setPosition(this.x, this.standingY() - 30);
+        k.play(`${KNIGHT}-back`);
+        // from where it hung on his back, up over his shoulder, and upright in front of him, in his hand
+        const down = this.standingY();
+        this.blade.setVisible(true).setDepth(9.9).setPosition(k.x - 12, k.y + 2).setAngle(28);
         scene.tweens.chain({ targets: this.blade, tweens: [
-          { y: this.standingY() - 18, duration: 420, ease: 'Sine.out' },
-          { y: this.standingY(), duration: 120, ease: 'Quad.in' }
+          { x: k.x - 4, y: k.y - 30, angle: 14, duration: 280, ease: 'Sine.out' },
+          { x: this.x, y: down - 14, angle: 0, duration: 300, ease: 'Sine.inOut', onStart: () => k.play(`${KNIGHT}-reach`) },
+          { y: down - 18, duration: 260, ease: 'Sine.out' },
+          { y: down, duration: 110, ease: 'Quad.in' }
         ], onComplete: () => {
-          this.blade.setDepth(5.5);
           play(scene, sfx('sword-snow', 'earth'), { volume: 0.75 });
           scene.puff(this.x, g - 4, 14);
-          scene.cameras.main.shake(130, 0.003);
-          k.play(`${KNIGHT}-idle`);
           this.state = 'planted';
           this.stayHit.destroy();
           this.stay.destroy();
-          // and he stands a moment by it, before he goes on without it
-          scene.time.delayedCall(1100, () => { this.busy = false; });
+          // his hand on it a moment longer; and he stands by it, before he goes on without it
+          scene.time.delayedCall(700, () => { this.blade.setDepth(5.5); k.play(`${KNIGHT}-idle`); });
+          scene.time.delayedCall(1500, () => { this.busy = false; });
         } });
       });
     });

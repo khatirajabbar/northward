@@ -1,5 +1,6 @@
 import { play, made } from '../audio/sound.js';
 import { KNIGHT } from '../characters/knight.js';
+import { glowTexture } from './dawn.js';
 
 // The end of Hjalmar's road. He sits down in the snow to watch the sun come
 // up, and while he sits there, still, they come to him, the ones that ran
@@ -13,8 +14,9 @@ import { KNIGHT } from '../characters/knight.js';
 // the sun.
 const ART = 2;
 const NEAR = 90;              // how near the spot he has to be, to sit and watch from it
-const FOX_LIES = 100;         // the fox lies down this far behind him…
-const BADGER_SLEEPS = 34;     // …and the badger, right up against his back
+const FOX_LIES = 152;         // the fox lies down this far behind him…
+const BADGER_SLEEPS = 54;     // …and the badger, right up against his back
+const CLOSE = 2;             // how much nearer the view is, for the last of it
 const HERE = 60;              // where the view comes to rest: him a little left of the middle
 // the birds, and where each comes down: on his helm, on the toe of his boot,
 // and in the snow by his feet (from his middle, sitting with his legs out in
@@ -33,7 +35,7 @@ export default class AtDawn {
     // they're all off in the woods somewhere, for now
     const animal = (key, y, depth) => scene.add.sprite(0, y, `woods-${key}`).setOrigin(0.5, 1).setScale(ART).setDepth(depth).setVisible(false);
     this.birds = FLOCK.map(([kind, perch]) => ({ kind, perch, s: animal(kind, 0, 10.3) }));
-    this.hare = animal('rabbit', g + 2, 10.5);
+    this.hare = animal('rabbit', g + 2, 9.7);        // (it goes by behind him)
     this.fox = animal('fox', g + 3, 9.8);
     this.doe = animal('doe', g + 4, 8);
     this.fawn = animal('fawn', g + 4, 8.5);
@@ -144,8 +146,8 @@ export default class AtDawn {
     const scene = this.scene, doe = this.doe, fawn = this.fawn;
     doe.setPosition(this.kx - 700, doe.y).setFlipX(true).setVisible(true).play('doe-walk');
     fawn.setPosition(this.kx - 790, fawn.y).setFlipX(true).setVisible(true).play('fawn-walk');
-    scene.tweens.add({ targets: doe, x: this.kx - 410, duration: 5200, ease: 'Sine.out', onComplete: () => doe.play('doe-idle') });
-    scene.tweens.add({ targets: fawn, x: this.kx - 212, duration: 7600, ease: 'Sine.out', onComplete: () => {
+    scene.tweens.add({ targets: doe, x: this.kx - 440, duration: 5200, ease: 'Sine.out', onComplete: () => doe.play('doe-idle') });
+    scene.tweens.add({ targets: fawn, x: this.kx - 256, duration: 7600, ease: 'Sine.out', onComplete: () => {
       fawn.play('fawn-idle');
       scene.time.delayedCall(1300, () => {
         fawn.play('fawn-nose');
@@ -171,6 +173,19 @@ export default class AtDawn {
     } });
   }
 
+  // the view `zoom` times as near, the ground at the bottom of it. (what stays
+  // still on the screen, the sky and the woods, comes up with the ground)
+  closeIn(zoom) {
+    const scene = this.scene, cam = scene.cameras.main, up = scene.H / 2 - scene.H / (2 * zoom);
+    cam.setZoom(zoom);
+    cam.scrollY = up;
+    scene.guide.tag.setVisible(false);
+    scene.dawn.sunAt(scene.W / 2 - 74, 446);
+    scene.children.list.forEach((thing) => {
+      if (thing.scrollFactorY < 1 && thing.depth < 95) thing.y -= up * (1 - thing.scrollFactorY);
+    });
+  }
+
   // and the last of it: back at the start of the road, his sword where he
   // left it, the night's snow on it, in the sun
   lastOfIt() {
@@ -182,6 +197,11 @@ export default class AtDawn {
       const sword = scene.sword.blade;
       sword.setTexture('knight-sword-snowy');
       cam.setScroll(sword.x - scene.W / 2, 0);
+      // close in on it, the sun low beside it, its light on the snow round it; and nothing else to look at
+      this.closeIn(CLOSE);
+      scene.rabbit.cover.setVisible(false);
+      scene.add.image(sword.x, scene.groundY - 34, glowTexture(scene, 'knight-sword-glow', 44, [255, 206, 140], 1.3)).setScale(ART).setDepth(1.9)
+        .setBlendMode('ADD').setAlpha(0.34);
       cam.fadeIn(2600, 0, 0, 0);
       const top = sword.y - sword.displayHeight / 2;
       const at = (ms, fn) => scene.time.delayedCall(ms, fn);

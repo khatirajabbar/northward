@@ -3,7 +3,7 @@
 // no difference: it runs, the way they all do, from a great red shape in
 // armour with a sword on its back.
 import { play } from '../audio/sound.js';
-import { wintry } from './winter.js';
+import { youngSpruces } from './winter.js';
 
 const ART = 2;
 const SEES = 440;         // it runs as soon as it sees him: this near, however he comes
@@ -18,8 +18,7 @@ export default class ShyRabbit {
     this.rabbit = scene.add.sprite(x, this.floor, 'woods-rabbit').setOrigin(0.5, 1).setScale(ART)
       .setDepth(8).setTint(TINT).play('rabbit-sit');          // facing the way he'll come (the art faces left)
     // where it goes to ground: in among young spruces up the road
-    this.cover = scene.add.image(x + HIDES, scene.groundY + 6, wintry(scene, 'woods-thicket')).setOrigin(0.5, 1)
-      .setScale(ART).setDepth(9.4);
+    this.cover = youngSpruces(scene, x + HIDES);
     this.gone = false;
   }
 

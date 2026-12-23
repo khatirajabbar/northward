@@ -50,6 +50,12 @@ export function wintry(scene, key, { toward = [24, 36, 54], amount = 0.4 } = {})
   return out;
 }
 
+// a clump of young spruces deep in snow, that the animals go off into: drawn
+// in front of them, so they're simply gone in among it (tools/winter-art.mjs)
+export function youngSpruces(scene, x, which = 'a', flip = false) {
+  return scene.add.image(x, scene.groundY + 8, `woods-snow-spruces-${which}`).setOrigin(0.5, 1).setScale(2).setDepth(9.4).setFlipX(flip);
+}
+
 // the snow on the ground: its lumpy top edge, the field of it, drifts
 export function snowTextures(scene) {
   if (scene.textures.exists('knight-snow')) return;
@@ -72,12 +78,20 @@ export function snowTextures(scene) {
   for (let y = 0; y < FH; y++) {
     for (let x = 0; x < FW; x++) {
       const n = Math.sin(x * 0.9 + y * 0.35) + Math.sin(x * 0.23 - y * 1.1) + Math.sin((x + y) * 0.61);
-      const deep = y / FH;                                   // a touch bluer further down, out of the moon
-      px(f, x, y, n > 1.6 ? '#d2dde9' : n < -1.9 ? '#eef3f8' : deep > 0.6 ? '#d9e3ee' : '#e3ebf3');
+      const deep = Math.min(y, (FH - y) * 1.6) / FH + 0.3;   // a touch bluer in the middle of it, fading in and out (it's laid again and again)
+      px(f, x, y, n > 1.6 ? '#d2dde9' : n < -1.9 ? '#eef3f8' : deep + ((x * 5 + y * 3) % 8) / 16 > 0.86 ? '#d9e3ee' : '#e3ebf3');
     }
   }
   [[5, 3], [17, 9], [29, 4], [41, 12], [11, 19], [36, 24], [23, 28], [2, 26]].forEach(([x, y]) => px(f, x, y, '#ffffff'));
   field.refresh();
+
+  // the print of a boot in it: the hollow, the lit edge of the snow pushed up beside it
+  const boot = scene.textures.createCanvas('knight-print', 6, 3);
+  const b = boot.getContext();
+  [[1, 0], [2, 0], [4, 0]].forEach(([x, y]) => px(b, x, y, '#8fa3ba'));
+  [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1]].forEach(([x, y]) => px(b, x, y, x === 3 ? '#b4c4d6' : '#7f94ad'));
+  [[1, 2], [2, 2], [4, 2]].forEach(([x, y]) => px(b, x, y, '#f6f9fc'));
+  boot.refresh();
 
   // a drift heaped against something
   const DW = 30, DH = 8;

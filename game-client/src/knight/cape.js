@@ -1,10 +1,9 @@
 // His cape, spread over the birds in the storm: drawn in his own pixels
 // (shown at his size), the way his sheets draw it, black and torn at the hem.
 // He's sitting down in the snow (his sheets' "sit-out" frame), and the cape
-// comes round from his back, over his shoulders, down his front and out over
-// his lap to the snow past his feet: a low mound over him, his hand at the
-// front holding it down round them. The wind's on his back, and whatever is
-// in under the front edge of it is out of the wind.
+// comes round from his back, over his shoulders and out along his arm to the
+// snow past his feet, like a tent. The wind's on his back, and whatever is in
+// under it is out of the wind.
 //
 // The drawing is a list of pixels in the same places as his frame (and a
 // little past its front edge, where the cape comes down to the snow), so it's
@@ -15,7 +14,7 @@ const ARMOUR = ['#160a0d', '#3d0a12', '#64121b', '#861a24', '#b8303a', '#e8685f'
 const CLOTH = ['#08070a', '#140f16', '#1c131e', '#2a2130', '#3a3142'];               // the cape, dark → light
 export const SNOW_ON = '#eef3f8';
 
-export const PAD = 16;                   // the drawing is his 64px frame with this much more either side
+export const PAD = 24;                   // the drawing is his 64px frame with this much more either side
 export const SIZE = [64 + PAD * 2, 64];
 
 // fill a polygon, points as [[x, y], ...], through put(x, y)
@@ -37,49 +36,63 @@ function poly(put, points, colour) {
 
 // `put(x, y, colour)` in his frame's pixels, facing right (as his sheets
 // are). It goes over him: the cape pulled round from his back, over his
-// shoulders and down his front, and out over his lap and his legs to the
-// snow past his feet, his hand at the front holding it round them: whatever
-// is in under the front of it is out of the wind. `spread`: 0 … 1, the cape
-// coming round and down over them. `snow`: 0 … 1, how much has settled on it
-export function drawCape(put, { spread = 1, snow = 0 } = {}) {
+// shoulders, and held out in front of him on his arm, down to the snow past
+// the birds, so that they're sitting in under it as if it were a tent; open
+// on this side, so you can see them in there. `part`: 'front', what's over
+// them, or 'inside', the dark of it behind them. `spread`: 0 … 1, the cape
+// coming round and out over them. `snow`: 0 … 1, how much has settled on it
+const REACH = 82;                                    // how far out in front of him it comes down to the snow
+const OPEN = [[43, 62], [44, 54], [47, 50], [52, 48], [60, 47.5], [67, 49], [73, 53], [77, 58], [78, 62]];   // the way in, on this side
+export function drawCape(put, { part = 'front', spread = 1, snow = 0 } = {}) {
   const at = (x, y, c) => put(x + PAD, y, c);
   const cells = new Map();
   const mark = (x, y, c) => { cells.set(`${x},${y}`, c); };
   const has = (x, y) => cells.has(`${x},${y}`);
   const top = (x) => { for (let y = 30; y < 64; y++) if (has(x, y)) return y; return -1; };
-  // the line along the top of it: over his shoulders, down his front, over his
-  // knees and down to the snow in front of him (coming round as it spreads)
-  const reach = 47 + 23 * spread;                    // how far out in front it comes down
-  const line = [[16, 52], [17, 49], [20, 46], [24, 44.6], [30, 44], [36, 44], [41, 45], [45, 47]];
-  const out = [[49, 50], [54, 52], [59, 54], [63, 56], [66, 58], [69, 60.5]];
-  out.forEach(([x, y]) => {
-    const t = (x - 45) / (69 - 45);
-    line.push([45 + (reach - 45) * t, 47 + (y - 47) * Math.min(1, spread * 1.4)]);
-  });
-  poly(mark, [...line, [reach + 1, 61], [14, 61], [14.5, 57]], CLOTH[2]);
-  // the light along the top of it, and its folds
-  for (let x = 14; x <= reach + 1; x++) {
+  // (as it comes round, everything in front of his chest is nearer to him, and lower)
+  const out = ([x, y]) => (x <= 42 ? [x, y] : [42 + (x - 42) * spread, 61 - (61 - y) * (0.55 + 0.45 * spread)]);
+  // the line along the top of it: up his back, over his shoulders, out along
+  // his arm, and down to the snow
+  const line = [[16, 52], [17, 49], [20, 46], [24, 44.6], [30, 43.6], [36, 43], [42, 42.4], [50, 41.6], [58, 41.4], [64, 42.6], [70, 46], [75, 50.5], [79, 55.5], [REACH, 61]].map(out);
+  if (part === 'inside') {
+    poly(at, [...line.slice(5), out([REACH - 1, 62]), [36, 62]], CLOTH[0]);
+    return;
+  }
+  poly(mark, [...line, out([REACH, 62]), [14, 62], [14.5, 57]], CLOTH[2]);
+  const reach = Math.floor(out([REACH, 61])[0]);
+  // the light along the top of it, and its folds, hanging from his shoulders and his arm
+  for (let x = 14; x <= reach; x++) {
     const y = top(x);
     if (y < 0) continue;
     mark(x, y, CLOTH[4]);
     if (has(x, y + 1)) mark(x, y + 1, CLOTH[3]);
   }
-  [[22, 47, 21, 60], [29, 46, 28, 60], [36, 46, 37, 60], [44, 49, 46, 60], [53, 53, 55, 60]].forEach(([x0, y0, x1, y1]) => {
-    for (let y = y0; y <= y1; y++) {
-      const x = Math.round(x0 + (x1 - x0) * (y - y0) / (y1 - y0));
+  [[22, 47, 21, 61], [29, 46, 28, 61], [36, 45, 38, 61], [61, 43, 66, 50], [68, 46, 76, 58], [74, 51, 80, 61]].forEach(([x0, y0, x1, y1]) => {
+    const [a0, b0] = out([x0, y0]), [a1, b1] = out([x1, y1]);
+    for (let y = Math.round(b0); y <= b1; y++) {
+      const x = Math.round(a0 + (a1 - a0) * (y - b0) / Math.max(1, b1 - b0));
       if (cells.get(`${x},${y}`) === CLOTH[2]) mark(x, y, CLOTH[1]);
       if (cells.get(`${x + 1},${y}`) === CLOTH[2]) mark(x + 1, y, CLOTH[3]);
     }
   });
-  // the torn hem, along the snow
-  for (let x = 15; x <= reach; x++) if ((x * 5) % 7 < 2) cells.delete(`${x},61`);
-  // his hand, at the front, round it
-  const hx = Math.round(45 + (reach - 45) * 0.42), hy = top(hx) + 1;
-  [[0, 0, ARMOUR[4]], [1, 0, ARMOUR[5]], [2, 0, ARMOUR[4]], [-1, 1, ARMOUR[3]], [0, 1, ARMOUR[4]], [1, 1, ARMOUR[3]],
-    [2, 1, ARMOUR[2]], [0, 2, ARMOUR[2]], [1, 2, ARMOUR[1]]].forEach(([dx, dy, c]) => mark(hx + dx, hy + dy, c));
+  // the way in: cut out of it, its edge catching a little light, torn along it
+  const open = new Set();
+  if (spread > 0.35) poly((x, y) => open.add(`${x},${y}`), OPEN.map(out), 0);
+  open.forEach((k) => cells.delete(k));
+  open.forEach((k) => {
+    const [x, y] = k.split(',').map(Number);
+    if (has(x, y - 1) && !open.has(`${x},${y - 1}`)) {
+      mark(x, y - 1, CLOTH[3]);
+      if ((x * 5) % 7 < 2) mark(x, y, CLOTH[1]);
+    }
+  });
+  // his hand, holding it out at the end of his arm
+  const [hx, hy] = out([59, 42]).map(Math.round);
+  [[0, 0, ARMOUR[4]], [1, 0, ARMOUR[5]], [2, 0, ARMOUR[4]], [-1, 1, ARMOUR[3]], [0, 1, ARMOUR[4]], [1, 1, ARMOUR[4]], [2, 1, ARMOUR[3]],
+    [3, 1, ARMOUR[2]], [0, 2, ARMOUR[2]], [1, 2, ARMOUR[2]], [2, 2, ARMOUR[1]]].forEach(([dx, dy, c]) => mark(hx + dx, hy + dy, c));
   // snow, settling along the top of it
   if (snow > 0) {
-    for (let x = 14; x <= reach + 1; x++) {
+    for (let x = 14; x <= reach; x++) {
       const y = top(x);
       if (y < 0) continue;
       if (((x * 7) % 10) / 10 < snow) mark(x, y - 1, SNOW_ON);
@@ -90,10 +103,16 @@ export function drawCape(put, { spread = 1, snow = 0 } = {}) {
   const edge = [];
   cells.forEach((c, k) => {
     const [x, y] = k.split(',').map(Number);
-    [[1, 0], [-1, 0], [0, -1]].forEach(([dx, dy]) => { if (!has(x + dx, y + dy)) edge.push([x + dx, y + dy]); });
+    [[1, 0], [-1, 0], [0, -1]].forEach(([dx, dy]) => { if (!has(x + dx, y + dy) && !open.has(`${x + dx},${y + dy}`)) edge.push([x + dx, y + dy]); });
   });
   edge.forEach(([x, y]) => at(x, y, ARMOUR[0]));
   cells.forEach((c, k) => { const [x, y] = k.split(',').map(Number); at(x, y, c); });
+  // and the snow drifted up over its hem, along the ground
+  for (let x = 13; x <= reach + 2; x++) {
+    if (open.has(`${x},60`)) continue;
+    const deep = 1 + Math.round(0.8 + Math.sin(x * 0.7) * 0.8 + snow * 1.2);
+    for (let y = 63 - deep; y < 63; y++) at(x, y, y === 63 - deep ? SNOW_ON : '#dfe8f0');
+  }
 }
 
 // ── as pictures, for the scene ──
@@ -114,9 +133,10 @@ function canvasTexture(scene, key, [w, h], draw) {
   return key;
 }
 
-// 'knight-cape-0' … : the cape spreading (SPREAD); 'knight-cape-snow-0' … : spread, under snow (SNOWED)
+// 'knight-cape-0' … : the cape spreading (SPREAD); 'knight-cape-in-0' … : the dark inside it, behind the birds; 'knight-cape-snow-0' … : spread, under snow (SNOWED)
 export function capeTextures(scene) {
   SPREAD.forEach((spread, i) => canvasTexture(scene, `knight-cape-${i}`, SIZE, (put) => drawCape(put, { spread })));
+  SPREAD.forEach((spread, i) => canvasTexture(scene, `knight-cape-in-${i}`, SIZE, (put) => drawCape(put, { spread, part: 'inside' })));
   SNOWED.forEach((snow, i) => canvasTexture(scene, `knight-cape-snow-${i}`, SIZE, (put) => drawCape(put, { snow })));
 }
 

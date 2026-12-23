@@ -75,7 +75,7 @@ export default class GuideBird {
     play(this.scene, 'chirp', { volume: 0.8 });
     this.sprite.setFlipX(true).play('bird-fly');
     this.scene.tweens.add({
-      targets: this.sprite, x: p.x + 900, y: p.y - 420, duration: 2200, ease: 'Sine.in',
+      targets: this.sprite, x: p.x + 1300, y: -80, duration: 2800, ease: 'Sine.in',
       onComplete: () => {
         this.flying = false;
         this.at += 1;

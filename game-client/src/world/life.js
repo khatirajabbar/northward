@@ -82,9 +82,9 @@ export default class Life {
     // while you're resting under the big tree)
     [stretch('past-the-stones').from + 1000, scene.restTreeX - 20].forEach((x) => {
       const { width } = scene.scale;
-      const doe = scene.add.sprite(width * 0.68 + (x - width / 2) * FACTOR, scene.groundY - 14, 'woods-doe')
+      const doe = scene.add.sprite(width * 0.68 + (x - width / 2) * FACTOR, scene.groundY - 24, 'woods-doe-far')
         .setOrigin(0.5, 1).setScale(ART).setScrollFactor(FACTOR, 1).setDepth(-21.5).setTintFill(0x2f5a5a).setAlpha(0.85).setFlipX(true);
-      doe.play('doe-nose');                           // head down, eating
+      doe.play('doe-far-nose');                           // head down, eating
       doe.roadX = x;
       doe.seen = 0;
       this.does.push(doe);
@@ -166,8 +166,10 @@ export default class Life {
         scene.tweens.killTweensOf(tit);
         const dir = Math.sign(tit.x - px) || 1;
         tit.setFlipX(dir > 0).setDepth(12).play({ key: 'tit-fly', startFrame: Between(0, 3) });
-        scene.tweens.add({ targets: tit, x: tit.x + dir * Between(380, 640), duration: 1700, ease: 'Sine.in' });
-        scene.tweens.add({ targets: tit, y: tit.y - Between(430, 620), duration: 1700, ease: 'Quad.out',
+        // (out over the top of the screen before they're gone)
+        const time = Between(1900, 2300);
+        scene.tweens.add({ targets: tit, x: tit.x + dir * Between(480, 760), duration: time, ease: 'Sine.in' });
+        scene.tweens.add({ targets: tit, y: scene.cameras.main.scrollY - 50, duration: time, ease: 'Sine.inOut',
           onComplete: () => tit.destroy() });
       });
     });
@@ -196,9 +198,10 @@ export default class Life {
     let hops = 0;
     const next = () => {
       if (!hare.active) return;
-      if (++hops > 9) { hare.destroy(); return; }
+      // (on till it's off the screen, however fast you come after it)
+      const { scrollX, width } = scene.cameras.main;
+      if (++hops > 40 || hare.x < scrollX - 40 || hare.x > scrollX + width + 40) { hare.destroy(); return; }
       hare.play('rabbit-hop');
-      if (hops > 5) scene.tweens.add({ targets: hare, alpha: Math.max(0, 1 - (hops - 5) / 4), duration: 200 });   // (well off the screen, or in the undergrowth)
       this.hop(hare, hare.x + dir * 82, 18, 230, next);
     };
     next();
@@ -257,10 +260,10 @@ export default class Life {
 
   tendDoe(doe, px, now) {
     if (doe.gone || Math.abs(px - doe.roadX) > 700) return;
-    if (!doe.seen) { if (px > doe.roadX - 120) { doe.seen = now; doe.play('doe-idle'); } return; }   // her head comes up
+    if (!doe.seen) { if (px > doe.roadX - 120) { doe.seen = now; doe.play('doe-far-idle'); } return; }   // her head comes up
     if (now - doe.seen < 5200) return;
     doe.gone = true;                                  // and she walks on, in among the trees
-    doe.play('doe-walk');
+    doe.play('doe-far-walk');
     this.scene.tweens.add({ targets: doe, x: doe.x + 330, duration: 7000 });
     this.scene.tweens.add({ targets: doe, alpha: 0, delay: 4600, duration: 2400, onComplete: () => doe.destroy() });
   }

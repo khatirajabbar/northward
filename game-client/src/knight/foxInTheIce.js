@@ -12,7 +12,7 @@
 import Phaser from 'phaser';
 import { play, made } from '../audio/sound.js';
 import { KNIGHT } from '../characters/knight.js';
-import { wintry } from './winter.js';
+import { youngSpruces } from './winter.js';
 import { brookTexture, bankTexture, branchTexture, BRANCH_LENGTH } from './ice.js';
 
 const ART = 2;
@@ -24,7 +24,7 @@ const HOLE_ROWS = [4, 22];            // …and down, from the top of the ice
 const AWAY = 150;                     // how far back from the bank he has to be before it dares come out
 const HEARS = 330;                    // walking or jumping inside this frightens it
 const SETTLES = 1400;                 // that far off and quiet this long, and it starts out
-const WET = 0x8995a8;                 // its coat soaked dark…
+const WET = 0xb0a3a6;                 // its coat soaked dark…
 const DRY = 0xc8d2de;                 // …and dry, in the moonlight
 const FW = 46, FH = 26;               // its frame
 const HEAD_UP = 17;                   // rows of it out of the water, swimming
@@ -87,7 +87,7 @@ export default class FoxInTheIce {
 
     // the young spruces it'll go off into, a long way up the road
     this.coverX = this.b1 + RUNS_TO;
-    scene.add.image(this.coverX, g + 6, wintry(scene, 'woods-thicket')).setOrigin(0.5, 1).setScale(ART).setDepth(9.4);
+    youngSpruces(scene, this.coverX, 'b', true);
 
     // the ice won't hold him: a step out onto it and it cracks, and he's back on the bank
     // (and there's no going on past it, before the fox is out)
@@ -166,10 +166,10 @@ export default class FoxInTheIce {
     else if (this.stage === 'climbing' && (px > this.b0 - AWAY + 30 || (scene.loud && Math.abs(px - this.animal.x) < HEARS))) this.slipBack();
   }
 
-  // the branch in his hands, held out in front of him, the way he's facing
+  // the branch at his side, in his far hand, the way he's facing
   carry() {
     const k = this.scene.player, way = k.flipX ? -1 : 1;
-    this.stick.setPosition(k.x + way * 30, k.y + 10).setFlipX(way < 0).setAngle(way * -7).setDepth(10.5);
+    this.stick.setPosition(k.x + way * 30, k.y + 13).setFlipX(way < 0).setAngle(way * -7).setDepth(9.9);
   }
 
   inTheWater(px, dt, now) {
@@ -212,15 +212,18 @@ export default class FoxInTheIce {
   climbOut() {
     const scene = this.scene, a = this.animal, g = scene.groundY;
     this.stage = 'climbing';
-    a.play('fox-struggle');
+    a.play('fox-haul');
     this.climb = scene.tweens.chain({
       targets: a,
       tweens: [
         { y: this.swimY - 10, duration: 520, ease: 'Quad.out',
           onStart: () => this.splash(7), onUpdate: () => this.waterline() },
-        { x: this.tip - 16, y: g + 4, angle: 10, duration: 560, ease: 'Sine.out',
-          onStart: () => { a.setDepth(8).play('fox-walk'); a.anims.timeScale = 0.5; this.splash(4); },
+        // hauling itself along it, its hind end still in the water; and up onto its feet
+        { x: this.h0 + 16, y: g + 14, duration: 900, ease: 'Sine.inOut',
+          onStart: () => { a.setDepth(8); this.splash(4); },
           onUpdate: () => this.waterline() },
+        { x: this.h0 - 14, y: g + 4, duration: 640, ease: 'Sine.out',
+          onStart: () => { a.setCrop(); a.play('fox-walk'); a.anims.timeScale = 0.5; this.splash(3); } },
         { x: this.b0 - 24, angle: 0, duration: 2400, ease: 'Sine.inOut', onStart: () => a.setCrop() }
       ],
       onComplete: () => this.onTheBank()
@@ -298,11 +301,12 @@ export default class FoxInTheIce {
     const side = k.x < this.branchX ? -1 : 1;
     this.stepTo(this.branchX + side * 34, () => {
       const way = side > 0 ? -1 : 1;                  // (facing it)
-      k.setFlipX(way < 0).play(`${KNIGHT}-haul`);
+      k.setFlipX(way < 0).play(`${KNIGHT}-stoop`);
+      scene.time.delayedCall(240, () => k.play(`${KNIGHT}-hold`));
       play(scene, sfx('step-snow', 'rustle'), { volume: 0.5 });
       scene.puff(this.branchX - 30, scene.groundY - 4, 8);
-      scene.tweens.add({ targets: this.stick, x: k.x + way * 30, y: k.y + 10, angle: way * -7, duration: 560, ease: 'Sine.inOut',
-        onStart: () => this.stick.setDepth(10.5).setFlipX(way < 0),
+      scene.tweens.add({ targets: this.stick, x: k.x + way * 30, y: k.y + 13, angle: way * -7, duration: 560, ease: 'Sine.inOut',
+        onStart: () => this.stick.setDepth(9.9).setFlipX(way < 0),
         onComplete: () => {
           k.play(`${KNIGHT}-idle`);
           this.branch = 'carried';
@@ -317,7 +321,7 @@ export default class FoxInTheIce {
     const scene = this.scene, k = scene.player, g = scene.groundY;
     this.busy = true;
     this.stepTo(this.b0 - 34, () => {
-      k.setFlipX(false).play(`${KNIGHT}-haul`);
+      k.setFlipX(false).play(`${KNIGHT}-stoop`);
       const from = this.b0 - 30;
       this.tip = from + this.long;
       scene.tweens.chain({ targets: this.stick, tweens: [
@@ -344,7 +348,6 @@ export default class FoxInTheIce {
     if (now < this.lastCrack + 600) return false;
     this.lastCrack = now;
     play(scene, sfx('ice-crack', 'twig'), { volume: 0.75, vary: 0.1 });
-    scene.cameras.main.shake(150, 0.0035);
     // (in the brook's own pixels: two of the screen's to one of its)
     const x0 = Math.round(x / ART) * ART, y0 = g + 6;
     const lines = scene.add.graphics().setDepth(5.52);

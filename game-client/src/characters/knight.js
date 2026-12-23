@@ -25,6 +25,26 @@ export function loadKnight(scene) {
   });
 }
 
+// What only he does, cut from the same sheets as everything else
+// (characters/lpc.js), with his sword on his back or without: digging, down on
+// bent knees and then flinging it back; lifting something heavy up onto his
+// shoulders, a step at a time (LIFT); and reaching, a hand up in front of him.
+export const LIFT = 4;
+export function createKnightAnims(scene) {
+  [KNIGHT, KNIGHT_ARMED].forEach((who) => {
+    const add = (key, frames, frameRate, repeat = -1) => {
+      if (scene.anims.exists(`${who}-${key}`)) return;
+      scene.anims.create({ key: `${who}-${key}`, frames: frames.map(([sheet, frame]) => ({ key: `${who}-${sheet}-sheet`, frame })), frameRate, repeat });
+    };
+    add('dig', [['jump', 40], ['jump', 40], ['slash', 40], ['spellcast', 43], ['spellcast', 44], ['spellcast', 43]], 6 / 0.64);
+    [['jump', 40], ['slash', 40], ['spellcast', 42], ['spellcast', 44]].forEach((frame, i) => add(`lift-${i}`, [frame], 1));
+    add('reach', [['spellcast', 44]], 1);        // a hand up in front of him, at his shoulder
+    add('back', [['spellcast', 43]], 1);         // reaching back over his shoulder
+    add('stoop', [['jump', 40]], 1);             // knees bent, down to something
+    add('hold', [['watering', 43]], 1);          // both hands on something at his waist
+  });
+}
+
 // His eyes glow in the dark of his helm. On his own sheets they'd go dark
 // with everything else as the evening falls, so they're also drawn on a
 // sprite of their own over the night's shade, kept on whatever frame he's

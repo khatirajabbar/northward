@@ -39,7 +39,8 @@ export default class Dawn {
     this.drawn = -1;
     const { W, H } = scene;
     // the sky: the dawn's, over the night's
-    skyTextures(scene);
+    sky(scene, 'knight-dawn-sky', DAWN_SKY);
+    glowTexture(scene, 'knight-sun-glow', 160, [255, 212, 158]);
     this.warm = scene.add.image(0, 0, 'knight-dawn-sky').setOrigin(0, 0).setScale(ART).setScrollFactor(0).setDepth(-39.6).setAlpha(0);
     // the sun, behind the far hills, and its light in the air, spilling over the woods in front of it
     this.sun = scene.add.image(SUN_X, SUN_LOW, 'woods-sun').setScale(ART * 1.25).setScrollFactor(0).setDepth(-24.5).setAlpha(0);
@@ -53,7 +54,7 @@ export default class Dawn {
     // what's in the night sky, as alphas the storm dims from as well (KnightScene.skyLights)
     const pair = (thing) => scene.skyLights.find(([it]) => it === thing);
     this.stars = pair(scene.stars);
-    this.moon = scene.moonLights.map(pair);
+    this.moon = scene.moonLights.map((light) => ({ pair: pair(light), full: pair(light)[1] }));
     // the frost on the snow catching the sun
     scene.time.addEvent({ delay: 90, loop: true, callback: () => this.glitter() });
     this.draw();
@@ -76,7 +77,7 @@ export default class Dawn {
     // the sky
     this.warm.setAlpha(smooth(L, 0, 0.85));
     this.stars[1] = 1 - smooth(L, 0.05, 0.4);
-    this.moon.forEach((p) => { p[1] = 1 - smooth(L, 0.3, 0.8); });
+    this.moon.forEach((m) => { m.pair[1] = m.full * (1 - smooth(L, 0.3, 0.8)); });
     scene.clouds.forEach((cloud) => cloud.setTint(blend(NIGHT_CLOUD, WARM_CLOUD, smooth(L, 0.15, 0.9))));
     // the sun coming up
     const up = Phaser.Math.Easing.Sine.Out(ramp(L, PALE, 1));
@@ -93,6 +94,12 @@ export default class Dawn {
     if (scene.eyes) scene.eyes.glow = 1 - 0.6 * smooth(L, 0.45, 1);
   }
 
+  // the sun somewhere else in the sky (for the last of it: low, beside his sword)
+  sunAt(x, y) {
+    this.sun.setPosition(x, y);
+    this.glow.setPosition(x, y);
+  }
+
   // a glint here and there on the snow, once the sun's on it
   glitter() {
     const scene = this.scene, chance = smooth(this.level, 0.55, 1);
@@ -104,46 +111,55 @@ export default class Dawn {
   }
 }
 
-// drawn here, in the art's own pixels (shown at 2x): the dawn sky, in bands
-// stepping one into the next the way the forest's skies do; and the glow of
-// the sun in the air, dithered off to nothing at its edge
-function skyTextures(scene) {
-  if (scene.textures.exists('knight-dawn-sky')) return;
-  const W = 640, H = 360;
-  const sky = scene.textures.createCanvas('knight-dawn-sky', W, H);
-  const c = sky.getContext();
-  const band = H / DAWN_SKY.length;
-  const hex = (n) => `#${n.toString(16).padStart(6, '0')}`;
+// ── drawn here, in the art's own pixels (shown at 2x) ──
+
+// a sky: its colours top to bottom, going one into the next in narrow bands,
+// each dithered into the one under it, the way the forest's day sky does
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const BAND = 9;
+function sky(scene, key, colours) {
+  if (scene.textures.exists(key)) return key;
+  const W = 640, H = 360, bands = H / BAND;
+  const canvas = scene.textures.createCanvas(key, W, H), c = canvas.getContext();
+  const image = c.createImageData(W, H);
+  const tones = Array.from({ length: bands + 1 }, (_, i) => {
+    const at = (Math.min(i, bands - 1) / (bands - 1)) * (colours.length - 1), from = Math.min(colours.length - 2, Math.floor(at));
+    return blend(colours[from], colours[from + 1], at - from);
+  });
   for (let y = 0; y < H; y++) {
-    const i = Math.min(DAWN_SKY.length - 1, Math.floor(y / band)), into = y - i * band;
-    const next = DAWN_SKY[Math.min(DAWN_SKY.length - 1, i + 1)];
+    const band = Math.floor(y / BAND), into = (y % BAND) / BAND;
     for (let x = 0; x < W; x++) {
-      let colour = DAWN_SKY[i];
-      if (into >= band - 2 && (x + y) % 2 === 0) colour = next;
-      if (into >= band - 5 && into < band - 2 && (x + y * 2) % 4 === 0) colour = next;
-      if (into >= band - 9 && into < band - 5 && (x * 3 + y) % 8 === 0) colour = next;
-      c.fillStyle = hex(colour);
-      c.fillRect(x, y, 1, 1);
+      const n = tones[into > (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16 ? band + 1 : band], i = (y * W + x) * 4;
+      image.data[i] = n >> 16; image.data[i + 1] = (n >> 8) & 255; image.data[i + 2] = n & 255; image.data[i + 3] = 255;
     }
   }
-  sky.refresh();
+  c.putImageData(image, 0, 0);
+  canvas.refresh();
+  return key;
+}
 
-  const R = 160, size = R * 2, STEPS = 6;
-  const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-  const glow = scene.textures.createCanvas('knight-sun-glow', size, size);
-  const g = glow.getContext();
-  const image = g.createImageData(size, size);
+const NIGHT_SKY = [0x0d1220, 0x121a2b, 0x1a2637, 0x243343, 0x314351, 0x415560, 0x546a70, 0x6b8286];
+export const nightSky = (scene) => sky(scene, 'knight-night-sky', NIGHT_SKY);
+
+// a light in the air round something (the sun, the moon): `r` across from its
+// middle, `falls` how quickly it goes, dithered off to nothing at its edge
+export function glowTexture(scene, key, r, [red, green, blue], falls = 1.7) {
+  if (scene.textures.exists(key)) return key;
+  const size = r * 2, STEPS = 6;
+  const canvas = scene.textures.createCanvas(key, size, size), c = canvas.getContext();
+  const image = c.createImageData(size, size);
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const d = Math.hypot(x + 0.5 - R, y + 0.5 - R) / R;
+      const d = Math.hypot(x + 0.5 - r, y + 0.5 - r) / r;
       if (d >= 1) continue;
-      const step = Math.min(STEPS, Math.floor((1 - d) ** 1.7 * STEPS + (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16));
+      const step = Math.min(STEPS, Math.floor((1 - d) ** falls * STEPS + (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16));
       if (step <= 0) continue;
       const i = (y * size + x) * 4;
-      image.data[i] = 255; image.data[i + 1] = 212; image.data[i + 2] = 158;
+      image.data[i] = red; image.data[i + 1] = green; image.data[i + 2] = blue;
       image.data[i + 3] = Math.round((255 * step) / STEPS);
     }
   }
-  g.putImageData(image, 0, 0);
-  glow.refresh();
+  c.putImageData(image, 0, 0);
+  canvas.refresh();
+  return key;
 }

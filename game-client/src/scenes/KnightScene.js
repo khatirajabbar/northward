@@ -14,7 +14,7 @@ import TrappedFawn from '../knight/trappedFawn.js';
 import FoxInTheIce, { BROOK, RUNS_TO, BRANCH_BACK } from '../knight/foxInTheIce.js';
 import Storm from '../knight/storm.js';
 import BirdsInTheStorm from '../knight/birdsInTheStorm.js';
-import Dawn, { PALE } from '../knight/dawn.js';
+import Dawn, { PALE, nightSky, glowTexture } from '../knight/dawn.js';
 import AtDawn from '../knight/atDawn.js';
 
 // Hjalmar's road: the chapter you can play once the forest road has been
@@ -128,6 +128,7 @@ export default class KnightScene extends Phaser.Scene {
     // ── what to do: the same tag and marker as on the forest road; and what he
     // thinks, along the bottom, in his own voice (the few things he says) ──
     this.guide = new Guide(this);
+    this.guide.line.setY(height - 6);           // (lower than in the forest: here the ground is where things happen)
     const fawnSpot = () => (this.busy ? null : [this.fawn.x, this.groundY - 64]);
     this.guide.setTasks([
       { id: 'road', text: 'walk on, through the snow', where: () => null },
@@ -139,7 +140,7 @@ export default class KnightScene extends Phaser.Scene {
       { id: 'past-badger', text: 'walk on', where: () => null },
       { id: 'fawn-near', text: 'go to the fawn gently', where: fawnSpot },
       { id: 'fawn-calm', text: 'sit near it, and wait', where: fawnSpot },
-      { id: 'fawn', text: 'lift the tree', where: () => (this.busy ? null : [this.fawn.lowEnd - 20, this.groundY - 70]) },
+      { id: 'fawn', text: 'lift the tree', where: () => this.fawn.liftSpot() },
       { id: 'past-fawn', text: 'walk on', where: () => null },
       { id: 'fox-near', text: 'go to the fox', where: () => this.fox.holeSpot() },
       { id: 'fox-branch', text: 'find something long', where: () => this.fox.branchSpot() },
@@ -167,7 +168,8 @@ export default class KnightScene extends Phaser.Scene {
   // tree lines under snow, paler the further off they are ──
   drawNight(width, height) {
     this.cameras.main.setBackgroundColor('#0f1626');
-    this.add.image(0, 0, 'woods-dusk-cold').setOrigin(0, 0).setScale(ART).setScrollFactor(0).setDepth(-40);
+    nightSky(this);
+    this.add.image(0, 0, 'knight-night-sky').setOrigin(0, 0).setScale(ART).setScrollFactor(0).setDepth(-40);
     const stars = this.add.container(0, 0).setScrollFactor(0.03).setDepth(-38);
     this.stars = stars;
     this.skyLights = [[stars, 1]];         // (what the storm puts out, and the dawn: knight/storm.js, knight/dawn.js)
@@ -180,10 +182,9 @@ export default class KnightScene extends Phaser.Scene {
     }
     const moonX = width * 0.72, moonY = 110;
     this.moonLights = [
-      this.add.circle(moonX, moonY, 92, 0xcfe0f2, 0.06).setScrollFactor(0.05).setDepth(-37.5),
-      this.add.circle(moonX, moonY, 58, 0xcfe0f2, 0.1).setScrollFactor(0.05).setDepth(-37.5),
+      this.add.image(moonX, moonY, glowTexture(this, 'knight-moon-glow', 84, [207, 224, 242], 1.5)).setScrollFactor(0.05).setDepth(-37.5).setScale(ART).setAlpha(0.3),
       this.add.image(moonX, moonY, 'woods-moon').setScrollFactor(0.05).setDepth(-37).setScale(ART)];
-    this.moonLights.forEach((light) => this.skyLights.push([light, 1]));
+    this.moonLights.forEach((light) => this.skyLights.push([light, light.alpha]));
     this.clouds = [];
     [{ x: 260, y: 96, key: 'dusk-cloud-a', d: 110000 }, { x: 760, y: 150, key: 'dusk-cloud-b', d: 140000, f: true }].forEach((c) => {
       const cloud = this.add.image(c.x, c.y, `woods-${c.key}`).setScrollFactor(0.08).setDepth(-36).setScale(ART)
@@ -239,6 +240,7 @@ export default class KnightScene extends Phaser.Scene {
     const tufts = [wintry(this, 'woods-tuft-a'), wintry(this, 'woods-tuft-b'), wintry(this, 'woods-tuft-c')];
     for (let x = 90; x < ROAD; x += 70 + ((x * 29) % 110)) {
       if (x > brook[0] - 30 && x < brook[1] + 30) continue;
+      if (Math.abs(x - SWORD_AT) < 110) continue;                  // (nothing growing by his sword: it's the last thing you see)
       this.add.image(x, this.groundY - 2, tufts[x % 3]).setOrigin(0.5, 1).setScale(ART).setDepth(5.7).setFlipX(x % 2 === 0);
     }
   }
@@ -257,7 +259,7 @@ export default class KnightScene extends Phaser.Scene {
     for (let x = 60; x < ROAD; x += 140 + ((x * 37) % 120)) {
       if (keep.some(([a, b]) => x > a && x < b)) continue;
       const key = kinds[i++ % kinds.length];
-      this.add.image(x, g + 4, wintry(this, `woods-${key}`)).setOrigin(0.5, 1).setScale(ART).setDepth(3).setFlipX(i % 2 === 0);
+      this.add.image(x, g - 2, wintry(this, `woods-${key}`)).setOrigin(0.5, 1).setScale(ART).setDepth(3).setFlipX(i % 2 === 0);
       this.add.image(x + ((x * 7) % 30) - 15, g + 2, 'knight-drift').setOrigin(0.5, 1).setScale(ART).setDepth(6).setFlipX(x % 2 === 0);
     }
   }
@@ -293,8 +295,9 @@ export default class KnightScene extends Phaser.Scene {
     const low = k.anims.currentAnim?.key.endsWith('sit-out') ? 11 : 0;
     const x = k.x + way * 9 * this.size, y = k.y - (3 - low) * this.size;
     const blown = this.storm.level * 60;              // (the storm takes it, down the road)
+    const warm = this.dawn.level > 0.45;              // (and the sun's in it, in the morning)
     for (let i = 0; i < 3; i++) {
-      const cloud = this.add.circle(x, y, 2 + i, 0xe6eef6, 0.32 - i * 0.07).setDepth(31);
+      const cloud = this.add.circle(x, y, 2 + i, warm ? 0xffe6cf : 0xe6eef6, (0.32 - i * 0.07) * (warm ? 0.6 : 1)).setDepth(31);
       this.tweens.add({ targets: cloud, x: x + way * (10 + i * 7) - blown, y: y - 7 - i * 4, scale: 2.2, alpha: 0,
         duration: 1300 + i * 220, delay: i * 90, onComplete: () => cloud.destroy() });
     }
@@ -303,7 +306,8 @@ export default class KnightScene extends Phaser.Scene {
   update(time, delta) {
     const dt = Math.min(50, delta);
     const body = this.player.body, px = this.player.x;
-    const onGround = body.blocked.down;
+    // (while he's doing something he's on the ground, and being put where he needs to stand for it)
+    const onGround = body.blocked.down || this.busy;
 
     // ── moving: gently with shift; ↓ and he sits down in the snow ──
     const left = this.cursors.left.isDown || this.wasd.A.isDown;
@@ -366,7 +370,7 @@ export default class KnightScene extends Phaser.Scene {
     if (onGround && !onIce && Math.abs(px - this.lastPrint) > 26) {
       this.lastPrint = px;
       this.printSide = -this.printSide;
-      const print = this.add.rectangle(px + this.printSide * 4, this.groundY + 1, 10, 3, 0x6a7f99).setDepth(5.75);
+      const print = this.add.image(px, this.groundY + 3 + this.printSide * 3, 'knight-print').setScale(ART).setDepth(5.75).setFlipX(this.player.flipX);
       this.tweens.add({ targets: print, alpha: 0, delay: 12000, duration: 3000, onComplete: () => print.destroy() });
     }
     if (onGround && !this.wasOnGround && !onIce) {
@@ -424,7 +428,7 @@ export default class KnightScene extends Phaser.Scene {
     if (offer?.action && !lifting && !digging && !this.busy && pressedE) (offer.by || fox).act(offer.action);
     this.busy = lifting ? this.fawn.hold(this.keyE.isDown, dt)
       : digging ? badger.hold(this.keyE.isDown, dt)
-      : (!!this.fawn.heaving || this.sword.busy || fox.busy || birds.busy || this.atDawn.busy);
+      : (this.fawn.heaving || this.sword.busy || fox.busy || birds.busy || this.atDawn.busy);
     const over = [this.player.x, this.player.y - 82];
     if (offer && !this.busy) this.guide.prompt(offer.keys, offer.label, ...over);
     else this.guide.hidePrompt();
@@ -445,14 +449,16 @@ export default class KnightScene extends Phaser.Scene {
   // the end of his road: his name once more, over his sword in the snow; and
   // whenever you're ready, back to the start
   roadsEnd() {
-    const name = this.add.bitmapText(this.W / 2, this.H * 0.3, 'px-edged', 'hjalmar.').setOrigin(0.5).setScale(6)
+    // (the view's close in on his sword by now: the words stay the size they were)
+    const zoom = this.cameras.main.zoom, at = (y) => this.H / 2 + (y - this.H / 2) / zoom;
+    const name = this.add.bitmapText(this.W / 2, at(this.H * 0.24), 'px-edged', 'hjalmar.').setOrigin(0.5).setScale(6 / zoom)
       .setScrollFactor(0).setDepth(95).setAlpha(0);
     this.tweens.add({ targets: name, alpha: 1, duration: 1800 });
     this.time.delayedCall(4200, () => {
       // (under his name, over the sky: down on the sunlit snow it would hardly show)
       const { parts, width } = this.guide.keyRow(['e'], 'back to the title', 2);
-      const back = this.add.container(Math.round(this.W / 2 - width / 2), Math.round(this.H * 0.3 + 74), parts)
-        .setScrollFactor(0).setDepth(95).setAlpha(0);
+      const back = this.add.container(Math.round(this.W / 2 - width / 2 / zoom), Math.round(at(this.H * 0.24 + 74)), parts)
+        .setScale(1 / zoom).setScrollFactor(0).setDepth(95).setAlpha(0);
       this.tweens.chain({ targets: back, tweens: [
         { alpha: 1, duration: 900 },
         { alpha: 0.45, duration: 700, yoyo: true, repeat: -1, ease: 'Sine.inOut' }

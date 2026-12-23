@@ -12,7 +12,8 @@
 // E while he's holding the tree (hold).
 import Phaser from 'phaser';
 import { play } from '../audio/sound.js';
-import { wintry } from './winter.js';
+import { wintry, youngSpruces } from './winter.js';
+import { KNIGHT, LIFT } from '../characters/knight.js';
 
 const ART = 2;
 const HEARS = 360;          // walking or jumping inside this frightens it
@@ -21,8 +22,9 @@ const SETTLES = 3200;       // sitting quietly near it this long (ms), and it's 
 const STANDING = 9000;      // just standing still nearby works too, only slower
 const LIFTS = 1100;         // how long raising the tree takes, holding E
 const TREE = 182 * ART;     // the trunk's length on screen
-const REST = 2;             // the tree's angle lying across the fawn (its low end down on it)
-const RAISED = -6.5;        // and held up off it
+const REST = 1.2;           // the tree's angle lying across the fawn (its low end down on it)
+const RAISED = -7;          // and held up off it, across his shoulders
+const HOLDS = 1150;         // how long he stands holding it up while the fawn gets out (ms)
 const ANIMAL = 0xc8d2de;    // the moonlight on fur
 
 export default class TrappedFawn {
@@ -30,7 +32,7 @@ export default class TrappedFawn {
     this.scene = scene;
     const g = scene.groundY;
     this.x = x;                          // the fawn, facing up the road to its mother
-    this.lowEnd = x - 8;                 // the tree's low end, across its hindquarters
+    this.lowEnd = x - 2;                 // the tree's low end, across its hindquarters
     this.highEnd = this.lowEnd - TREE;   // its other end, back down the road, up on a stump
     this.liftX = x - 66;                 // where he stands to lift it: behind the fawn, his hands under the tree
     this.doeHome = x + 420;              // where its mother stands and watches
@@ -39,22 +41,20 @@ export default class TrappedFawn {
     this.stage = 'pinned';               // pinned → still → lifting → free
     this.calm = 0;                       // 0 frightened … 1 lying still
     this.lift = 0;                       // how far the tree is up (0 … 1)
-    this.panicking = false;
+    this.heaving = false;                // he's got it up on his shoulders, and the fawn's getting out
+    this.panicking = true;
     this.nextBleat = 0;
     this.seen = false;                   // (he's seen it, under the tree)
 
     // the stump its far end came down on, and the tree, pivoting there, with
     // the snow that's settled along its top
     scene.add.image(this.highEnd + 18, g + 4, wintry(scene, 'woods-stump')).setOrigin(0.5, 1).setScale(ART).setDepth(8.6);
-    this.tree = scene.add.container(this.highEnd + 8, g - 20).setDepth(9).setAngle(REST);
-    const trunk = scene.add.image(-8, 0, wintry(scene, 'woods-trunk-long')).setOrigin(0, 0.7).setScale(ART);
-    // (the wood begins 7 art pixels down the picture: its branch stubs stand above it)
-    const cap = scene.add.tileSprite(-2, (7 - 0.7 * 26) * ART - 5, TREE - 20, 6, 'knight-snow').setOrigin(0, 0).setTileScale(ART, ART);
-    this.tree.add([trunk, cap]);
+    // (the picture: tools/winter-art.mjs. its middle is on row 22 of 44)
+    this.tree = scene.add.image(this.highEnd + 8, g - 22, 'woods-snow-tree').setOrigin(8 / 196, 0.5).setScale(ART).setDepth(9).setAngle(REST);
 
     // the fawn under it, facing the way it wants to go: to its mother
     this.fawn = scene.add.sprite(x, g + 4, 'woods-fawn').setOrigin(0.5, 1).setScale(ART).setDepth(8.5)
-      .setTint(ANIMAL).setFlipX(true).play('fawn-frightened');
+      .setTint(ANIMAL).setFlipX(true).play('fawn-struggle');
     // and the doe, up the road, looking back at it (the art faces left), never
     // letting him much nearer than this
     this.doe = scene.add.sprite(this.doeHome, g + 4, 'woods-doe').setOrigin(0.5, 1).setScale(ART).setDepth(8)
@@ -64,7 +64,7 @@ export default class TrappedFawn {
 
     // where the two of them go, once it's free: young spruces a long way up the
     // road, just more of the wood when you come to them
-    this.cover = scene.add.image(this.exitX, g + 6, wintry(scene, 'woods-thicket')).setOrigin(0.5, 1).setScale(ART).setDepth(9.4);
+    this.cover = youngSpruces(scene, this.exitX, 'a', true);
 
     // he won't walk on and leave it there: a step past it and he stops, and turns back to it
     this.stay = scene.add.rectangle(x + 120, g - 150, 20, 300).setVisible(false);
@@ -80,6 +80,9 @@ export default class TrappedFawn {
 
   // he's just come up against the end of the road while it's still trapped
   get turningBack() { return this.turnedBack && this.scene.time.now - this.turnedBack < 400; }
+
+  // where the marker goes, while there's a tree to lift
+  liftSpot() { return this.stage === 'free' || this.stage === 'lifting' ? null : [this.liftX, this.scene.groundY - 84]; }
 
   // what he could do here now: { keys, label, action? }, or null
   offer(px, onGround) {
@@ -117,7 +120,7 @@ export default class TrappedFawn {
     const panic = this.stage === 'pinned' && (frightened || this.calm < 0.35);
     if (panic !== this.panicking) {
       this.panicking = panic;
-      this.fawn.play(panic ? 'fawn-frightened' : 'fawn-idle');
+      this.fawn.play(panic ? 'fawn-struggle' : 'fawn-down');
     }
     // and its mother, stamping where she stands while it struggles
     if (frightened !== this.doeStartled) {
@@ -159,42 +162,49 @@ export default class TrappedFawn {
       this.stage = 'lifting';
       this.lift = Math.min(1, this.lift + dt / LIFTS);
       knight.setVelocityX(0).setFlipX(false);
-      knight.anims.play('lpc-hjalmar-haul', true);
     } else if (this.stage === 'lifting') {
       this.lift = Math.max(0, this.lift - dt / 400);
       if (this.lift === 0) this.stage = 'still';
     }
-    this.tree.setAngle(Phaser.Math.Linear(REST, RAISED, this.lift));
+    // slow to start, and then up onto his shoulders
+    this.tree.setAngle(Phaser.Math.Linear(REST, RAISED, this.lift ** 1.4));
+    if (this.stage === 'lifting') knight.anims.play(`${KNIGHT}-lift-${Math.min(LIFT - 1, Math.floor(this.lift * LIFT))}`, true);
     if (this.lift >= 1) this.release();
-    return this.stage === 'lifting';
+    return this.stage === 'lifting' || this.heaving;
   }
 
   // the tree is up: the fawn is out and away to its mother, and he lets the tree down
   release() {
     const scene = this.scene, knight = scene.player;
     this.stage = 'free';
+    this.heaving = true;                                   // (and he stands there with it, till it's down again)
+    knight.anims.play(`${KNIGHT}-lift-${LIFT - 1}`, true);
     this.stay.destroy();
     // she stops where she is, and waits for it
     scene.tweens.killTweensOf(this.doe);
     this.doeMoving = false;
     this.doe.setFlipX(false).play('doe-idle');
-    this.fawn.play('fawn-walk').setFlipX(true);
+    // up onto its legs, a moment to find them, and out
+    this.fawn.setFlipX(true).play('fawn-frightened');
+    scene.puff(this.x, scene.groundY - 4, 6);
+    scene.time.delayedCall(360, () => this.fawn.play('fawn-walk'));
     scene.time.delayedCall(900, () => scene.guide.say('there. go to your mother.', 3200));
-    scene.tweens.add({ targets: this.fawn, x: this.doe.x - 46, duration: 1800, ease: 'Sine.inOut',
+    scene.tweens.add({ targets: this.fawn, x: this.doe.x - 46, duration: 1800, delay: 360, ease: 'Sine.inOut',
       onComplete: () => {
         this.fawn.play('fawn-idle');
         this.doe.setFlipX(false).play('doe-nose');                    // her nose to it
         play(scene, 'bleat', { volume: 0.3 });
       } });
-    scene.time.delayedCall(700, () => {
+    scene.time.delayedCall(HOLDS, () => {
       // down it comes again, where nothing is under it now
-      scene.tweens.addCounter({ from: this.tree.angle, to: REST + 1.3, duration: 260, ease: 'Quad.in',
+      scene.tweens.addCounter({ from: this.tree.angle, to: REST + 0.6, duration: 300, ease: 'Quad.in',
+        onStart: () => knight.play(`${KNIGHT}-stoop`),
         onUpdate: (t) => this.tree.setAngle(t.getValue()),
         onComplete: () => {
           play(scene, scene.thud, { volume: 0.8 });
-          scene.cameras.main.shake(160, 0.004);
           scene.puff(this.lowEnd - 10, scene.groundY - 6, 14);
-          knight.play('lpc-hjalmar-idle');
+          this.heaving = false;
+          knight.play(`${KNIGHT}-idle`);
           scene.done('fawn');
         } });
     });

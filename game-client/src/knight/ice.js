@@ -32,6 +32,16 @@ export function brookTexture(scene, key, w, h, { hole: [h0, h1], rows: [v0, v1],
     if (Math.abs(t) >= 1) return false;
     return Math.abs(y - cy) < ry * Math.sqrt(1 - t * t) + jag[((x % jag.length) + jag.length) % jag.length] * 0.8;
   };
+  // long cracks running across it from the hole, and streaks of snow along it
+  const cracks = [[4, cy + 3, 0.42, 26], [w - 6, cy + 1, -0.55, 22], [cx + 3, cy + ry + 1, 1.7, 16]].map(([x0, y0, slope, length]) => {
+    const cells = new Set();
+    if (Math.abs(slope) > 1) for (let i = 0; i < length; i++) cells.add(`${Math.round(x0 + i / slope + Math.sin(i * 0.9) * 0.8)},${Math.round(y0 + i)}`);
+    else for (let i = 0; i < length; i++) cells.add(`${Math.round(x0 + i * Math.sign(slope))},${Math.round(y0 + i * Math.abs(slope) + Math.sin(i * 0.7) * 0.9)}`);
+    return cells;
+  });
+  const crack = (x, y) => cracks.some((cells) => cells.has(`${x},${y}`));
+  const streaks = [[9, 1, 8], [44, 3, 6], [15, 15, 9], [40, 18, 10], [22, 23, 7], [46, 27, 6], [12, 29, 8]];
+  const blown = (x, y) => streaks.some(([sx, sy, len]) => Math.abs(x - sx) < len && Math.abs(y - sy - Math.sin(x * 0.4 + sy) * 0.6) < 1.1 - Math.abs(x - sx) / len);
   for (let y = 0; y < h; y++) {
     // its banks wander a little, the snow coming out over the ice and back
     const left = 2 + Math.round(Math.sin(y * 0.55) * 1.2 + Math.sin(y * 0.21 + 1));
@@ -43,9 +53,10 @@ export function brookTexture(scene, key, w, h, { hole: [h0, h1], rows: [v0, v1],
         // the broken far edge of it, its thickness lit by the moon; the water, darker nearer
         colour = !inHole(x, y - 1) ? '#86a9c4' : y > cy + 0.5 ? '#0f233a' : '#17304b';
       } else if (inHole(x, y - 1)) colour = '#eef5fa';                        // its near edge, catching the light
-      else if ((x * 7 + y * 13) % 37 === 0) colour = '#f2f8fc';               // a glint
-      else if ((x * 5 - y * 3 + 290) % 29 === 0) colour = '#9cb4c9';          // an old seam in it
-      else if ((x + y * 2) % 11 === 0 || (y % 7 === 3 && (x * 3) % 13 < 6)) colour = '#c9d9e7';   // blown snow, in streaks
+      else if (crack(x, y)) colour = '#dcebf5';                               // an old crack in it, white
+      else if (crack(x, y - 1)) colour = '#8fabc3';                           // and dark under its edge
+      else if (blown(x, y)) colour = '#d5e2ed';                               // snow blown over it, lying in long streaks
+      else if (blown(x, y - 1) || blown(x + 2, y)) colour = '#bfd2e2';        // thinner at their edges
       else colour = y < 2 ? '#bed2e2' : '#b0c7da';                             // the ice: the far end of it catching more sky
       px(x, y, colour);
     }
@@ -108,6 +119,11 @@ export function swordTextures(scene) {
       if (left >= 1) px(5, y, left >= 3 ? BLADE[1] : BLADE[2]);
     }
     px(5, 14, '#8e8aa0'); px(5, 15, '#5d5a6c');                       // the moon on the steel, just under the guard
+    if (cap) {                                                        // in the morning: the sun behind it, all down its edges
+      for (let y = 11; y < H - 3; y++) { px(3, y, '#ffd98c'); px(6, y, y % 5 ? '#f0b868' : '#ffe6b0'); px(4, y, '#5a4650'); px(5, y, '#3a2e3a'); }
+      for (let x = 1; x <= 8; x++) px(x, 9, '#ffe3a1');
+      px(4, 1, '#fff0c4'); px(5, 1, '#ffe3a1');
+    }
     if (cap) { px(4, 0, '#f2f6fa'); px(5, 0, '#f2f6fa'); }
     if (guard) {
       [1, 2, 3, 6, 7, 8].forEach((x) => px(x, 8, '#eef3f8'));

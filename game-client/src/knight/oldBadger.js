@@ -42,7 +42,7 @@ export default class OldBadger {
     this.x = x;                                              // the middle of its sett
     this.floor = g + 2;
     this.doorX = x + (DOOR.cx - SETT_W / 2) * ART;          // the middle of its door
-    this.digX = this.doorX - 46;                             // where he stands to dig it out
+    this.digX = this.doorX - 34;                             // where he stands to dig it out
     this.scrapeX = this.doorX - 14 - NOSE;                   // where it stands, nose to the snow in the door
     this.leftmost = this.doorX - 340;                        // and how far off it wanders
     this.stage = 'lost';                                     // lost → smelling → coming → hello → going → home
@@ -260,11 +260,19 @@ export default class OldBadger {
       return false;
     }
     this.digging = true;
+    // (up to it first, if he isn't quite there)
+    const off = this.digX - k.x;
+    if (Math.abs(off) > 5 && this.dug < 1) {
+      k.setFlipX(off < 0).setVelocityX(Math.sign(off) * 90);
+      k.anims.play(`${KNIGHT}-walk`, true);
+      this.nextScoop = 0;
+      return true;
+    }
     k.setVelocityX(0).setFlipX(false);
-    k.anims.play(`${KNIGHT}-haul`, true);
+    k.anims.play(`${KNIGHT}-dig`, true);
     if (now >= this.nextScoop) {
       this.nextScoop = now + SCOOP;
-      scene.time.delayedCall(260, () => this.fling());
+      scene.time.delayedCall(330, () => this.fling());
     }
     this.dug = Math.min(1, this.dug + dt / DIG);
     const rows = DOOR.floor - DOOR.shut + 1, gone = Math.round(this.dug * rows);

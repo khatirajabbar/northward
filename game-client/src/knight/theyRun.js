@@ -4,7 +4,7 @@
 // way it came; and the doe's head comes up and she's gone too, in long bounds
 // up the road. It wasn't the sword.
 import { play } from '../audio/sound.js';
-import { wintry } from './winter.js';
+import { youngSpruces } from './winter.js';
 
 const ART = 2;
 const TINT = 0xc8d2de;    // the moonlight on their coats
@@ -24,8 +24,8 @@ export default class TheyRun {
     // (the art faces left: toward him)
     this.doe = scene.add.sprite(x + 340, this.floor, 'woods-doe').setOrigin(0.5, 1).setScale(ART).setDepth(8)
       .setTint(TINT).play('doe-nose');
-    scene.add.image(this.coverX, g + 6, wintry(scene, 'woods-thicket')).setOrigin(0.5, 1).setScale(ART).setDepth(9.4);
-    scene.add.image(this.farX, g + 6, wintry(scene, 'woods-thicket')).setOrigin(0.5, 1).setScale(ART).setDepth(9.4);
+    youngSpruces(scene, this.coverX, 'b');
+    youngSpruces(scene, this.farX, 'a');
   }
 
   update(px) {

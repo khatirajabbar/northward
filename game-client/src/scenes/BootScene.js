@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { loadLpcCharacter, createLpcAnims } from '../characters/lpc.js';
 import { loadAnimals, createAnimalAnims } from '../characters/animals.js';
-import { loadKnight, KNIGHT, KNIGHT_ARMED } from '../characters/knight.js';
+import { loadKnight, KNIGHT, KNIGHT_ARMED, createKnightAnims } from '../characters/knight.js';
 import { encodeProgress } from '../services/progress.js';
 import { auth } from '../services/auth.js';
 
@@ -59,6 +59,7 @@ export default class BootScene extends Phaser.Scene {
       'acorn', 'icon-acorn', 'oak-old', 'snag', 'fallen-log', 'windfall', 'trunk-long', 'thicket', 'puddle', 'owl-tree', 'handcart', 'cart-wheel', 'wedge-stone', 'ledge-1', 'ledge-2', 'ledge-3', 'ledge-4', 'bog', 'bog-post', 'plank-rotten', 'plank', 'trestle', 'daisy-tall', 'daisy-tall-yellow',
       'hill', 'mushroom', 'boulder', 'daisy-white', 'daisy-yellow', 'daisy-white-small', 'daisy-yellow-small',
       'dusk-cold', 'dusk-warm', 'moon', 'sun', 'dusk-cloud-a', 'dusk-cloud-b', 'oak-b', 'bare-a', 'bare-b',
+      'snow-spruces-a', 'snow-spruces-b', 'snow-tree',        // (Hjalmar's road: tools/winter-art.mjs)
       'nest-bough', 'nest', 'bird-fallen', 'grave-mound', 'fire-pit', 'fire-logs', 'stick'
     ].forEach((name) => this.load.image(`woods-${name}`, `assets/woods/${name}.png`));
     loadAnimals(this);
@@ -77,6 +78,7 @@ export default class BootScene extends Phaser.Scene {
     createLpcAnims(this, 'lpc-oliver');
     createLpcAnims(this, KNIGHT);
     createLpcAnims(this, KNIGHT_ARMED);
+    createKnightAnims(this);
     createAnimalAnims(this);
 
     this.scene.launch('LarderScene');         // the music and the sounds, fetched from here on

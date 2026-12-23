@@ -5,7 +5,7 @@
 
 const SHEETS = [
   ['horse', 62, 42], ['horse-grey', 62, 42], ['horse-dark', 62, 42], ['foal', 42, 32],
-  ['cat', 28, 20], ['rabbit', 22, 17], ['bird', 18, 15], ['doe', 50, 39], ['fawn', 34, 28], ['fox', 46, 26], ['badger', 42, 22], ['bullfinch', 12, 11], ['bullfinch-hen', 12, 11], ['stag', 68, 38], ['moose', 86, 60], ['squirrel', 30, 20], ['duck', 26, 18], ['duckling', 14, 12], ['turtle', 26, 16], ['fish', 22, 15], ['owlet', 14, 15], ['tawny', 24, 24], ['bee', 13, 11],
+  ['cat', 28, 20], ['rabbit', 22, 17], ['bird', 18, 15], ['doe', 50, 39], ['fawn', 34, 28], ['doe-far', 30, 23], ['fox', 46, 26], ['badger', 42, 22], ['bullfinch', 12, 11], ['bullfinch-hen', 12, 11], ['stag', 68, 38], ['moose', 86, 60], ['squirrel', 30, 20], ['duck', 26, 18], ['duckling', 14, 12], ['turtle', 26, 16], ['fish', 22, 15], ['owlet', 14, 15], ['tawny', 24, 24], ['bee', 13, 11],
   ['bee-pet', 120, 80],
   ['tit', 18, 15], ['butterfly-a', 9, 8], ['butterfly-b', 9, 8], ['butterfly-c', 9, 8], ['frog', 18, 11],
   ['flame', 11, 16], ['campfire', 18, 24]
@@ -50,6 +50,14 @@ export function createAnimalAnims(scene) {
     add(`${d}-frightened`, d, [10, 0, 10, 1], 9);
   });
 
+  // the fawn down under the tree on Hjalmar's road: fighting to get out, or quiet
+  add('fawn-struggle', 'fawn', [11, 12, 11, 12, 12, 12], 7);
+  add('fawn-down', 'fawn', [13, 13, 13, 14, 13, 13, 14, 14], 2.5);
+  // and the doe a long way off between the trees (world/life.js)
+  add('doe-far-idle', 'doe-far', [0, 0, 0, 1, 0, 0, 1, 1], 2.5);
+  add('doe-far-walk', 'doe-far', [2, 3, 4, 5, 6, 7], 8);
+  add('doe-far-nose', 'doe-far', [9], 1);
+
   // the fox in the ice on Hjalmar's road: paddling slowly as it tires, or
   // thrashing when it's frightened; then out, a shake, and away
   add('fox-idle', 'fox', [0, 0, 0, 1, 0, 0, 1, 1], 2.5);
@@ -59,6 +67,7 @@ export function createAnimalAnims(scene) {
   add('fox-shake', 'fox', [9, 10], 14);
   add('fox-swim', 'fox', [11, 12], 3);
   add('fox-struggle', 'fox', [11, 12], 9);
+  add('fox-haul', 'fox', [16, 17], 4);
   // and at dawn, lying down in the snow at his back: watching, an ear turning, its head down on its paws
   add('fox-lie', 'fox', [13, 13, 13, 13, 14, 13, 13, 13, 13, 13, 14, 14], 2.5);
   add('fox-rest', 'fox', [15], 1);

@@ -26,6 +26,7 @@ const SETTLES = 1300;         // out of the wind this long, and they come to him
 const WARY = 4000;            // after they've tried to fly from him, how long before they'll come near him
 const MOON = 0xc8d2de;        // the light on them
 const SPOTS = [-46, -56, -66];          // where they sit by him, from where he sits (just past his feet, where the cape comes down)
+const UNDER = [-25, -38, -50];          // and in under his cape, when he spreads it (over his legs, the front one looking out)
 const OUT = [-62, -77, -92];            // and where they hop out to, after
 const HELM = [0, -18];                  // the top of his helm, sitting, from his middle (it's where one of them perches)
 
@@ -60,6 +61,7 @@ export default class BirdsInTheStorm {
     // his cape, when he spreads it over them, and the snow that settles on him
     capeTextures(scene);
     this.cape = scene.add.image(0, 0, 'knight-cape-0').setScale(scene.size).setDepth(10.2).setVisible(false);
+    this.inside = scene.add.image(0, 0, 'knight-cape-in-0').setScale(scene.size).setDepth(10.04).setVisible(false);     // (the dark of it, behind them)
     this.snowed = scene.add.image(0, 0, snowOnHim(scene, `${KNIGHT}-sit-sheet`, 39)).setScale(scene.size).setDepth(10.05).setAlpha(0);
 
     // he won't walk on and leave them out there: a step past and he turns back to them
@@ -274,16 +276,20 @@ export default class BirdsInTheStorm {
     // (from the cape on his back: it comes round him as it shows, so the first,
     // smallest steps, which are only a lump over his lap, are never seen alone)
     this.cape.setPosition(k.x, k.y).setFlipX(k.flipX).setTexture('knight-cape-2').setVisible(true).setAlpha(0);
+    this.inside.setPosition(k.x, k.y).setFlipX(k.flipX).setTexture('knight-cape-in-2').setVisible(true).setAlpha(0);
     this.snowed.setPosition(k.x, k.y).setFlipX(k.flipX).setAlpha(0);
     play(scene, sfx('cape', 'rustle'), { volume: 0.55 });
-    scene.tweens.add({ targets: this.cape, alpha: 1, duration: 220 });
-    SPREAD.forEach((_, i) => { if (i > 2) scene.time.delayedCall(20 + (i - 2) * 110, () => this.cape.setTexture(`knight-cape-${i}`)); });
+    scene.tweens.add({ targets: [this.cape, this.inside], alpha: 1, duration: 220 });
+    SPREAD.forEach((_, i) => { if (i > 2) scene.time.delayedCall(20 + (i - 2) * 110, () => this.step(i)); });
     // in under it, close up to him
     const way = k.flipX ? -1 : 1;
-    this.birds.forEach((b, i) => scene.time.delayedCall(300 + i * 140, () => {
-      scene.tweens.add({ targets: b.s, x: b.home - way * 2, duration: 240 });
-      this.pose(b, 'snug');
-    }));
+    this.fromHim().forEach((b, i) => {
+      b.s.setDepth(10.1);
+      scene.time.delayedCall(120 + i * 130, () => this.hopTo(b, k.x - way * UNDER[i], () => {
+        b.s.setFlipX(way > 0);
+        this.pose(b, 'snug');
+      }));
+    });
     scene.time.delayedCall(20 + (SPREAD.length - 2) * 110, () => {
       this.coveredAt = scene.time.now;
       scene.done('birds-cape');
@@ -291,6 +297,12 @@ export default class BirdsInTheStorm {
       scene.storm.toward(0);
       scene.tweens.add({ targets: this.snowed, alpha: 1, duration: 5600, delay: 600 });
     });
+  }
+
+  // the cape as far round as step `i` of it (cape.js: SPREAD)
+  step(i) {
+    this.cape.setTexture(`knight-cape-${i}`);
+    this.inside.setTexture(`knight-cape-in-${i}`);
   }
 
   // the storm going over: the snow settling on the cape, a small head
@@ -332,8 +344,8 @@ export default class BirdsInTheStorm {
     // the cape back round him, and off; the snow coming off it, and off him
     play(scene, sfx('cape', 'rustle'), { volume: 0.5 });
     // (gathered back round him as it goes, the way it came)
-    [...SPREAD.keys()].reverse().slice(0, 5).forEach((i, n) => scene.time.delayedCall(n * 85, () => this.cape.setTexture(`knight-cape-${i}`)));
-    scene.tweens.add({ targets: this.cape, alpha: 0, duration: 400, delay: 40, onComplete: () => this.cape.setVisible(false) });
+    [...SPREAD.keys()].reverse().slice(0, 5).forEach((i, n) => scene.time.delayedCall(n * 85, () => this.step(i)));
+    scene.tweens.add({ targets: [this.cape, this.inside], alpha: 0, duration: 400, delay: 40, onComplete: () => { this.cape.setVisible(false); this.inside.setVisible(false); } });
     // (along the top of it, from behind him to the snow in front)
     [[-24, -21], [-6, -28], [12, -26], [30, -17], [48, -9]].forEach(([dx, dy], i) => scene.time.delayedCall(60 + i * 70, () => scene.puff(k.x + way * dx, g + dy, 6)));
     scene.tweens.add({ targets: this.snowed, alpha: 0, duration: 260, delay: 300, onStart: () => scene.puff(k.x, k.y - 30, 8) });

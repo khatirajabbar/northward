@@ -166,9 +166,11 @@ const DEER = {
   doe: { body: [0x7d5535, 0xa87646, 0xc9995f], belly: 0xead9b8, hoof: 0x2b1b14, spots: false },
   fawn: { body: [0x8c6038, 0xb9844c, 0xd6a568], belly: 0xf0e2c4, hoof: 0x3a2418, spots: true }
 };
+DEER.far = DEER.doe;            // the doe a long way off between the trees: the same animal, small
 const DEER_BUILD = {
   doe: { w: 48, h: 37, cx: 26, back: 14, rx: 10, ry: 4.6, foreX: -8, hindX: 8, neck: 11, neckW: 5, head: 8, headW: 4.6, ear: 5 },
-  fawn: { w: 32, h: 26, cx: 17, back: 11, rx: 6.2, ry: 3.2, foreX: -5, hindX: 5, neck: 6, neckW: 4, head: 6, headW: 4.2, ear: 4 }
+  fawn: { w: 32, h: 26, cx: 17, back: 11, rx: 6.2, ry: 3.2, foreX: -5, hindX: 5, neck: 6, neckW: 4, head: 6, headW: 4.2, ear: 4 },
+  far: { w: 28, h: 21, cx: 15, back: 8, rx: 5.6, ry: 2.5, foreX: -4.5, hindX: 4.5, neck: 6, neckW: 3, head: 4.6, headW: 3, ear: 3 }
 };
 
 function drawDeer(kind, pose = {}) {
@@ -233,8 +235,42 @@ function drawDeer(kind, pose = {}) {
   }, C.ink);
 }
 
+// the fawn down in the snow, under the tree on Hjalmar's road: on its belly,
+// the forelegs out in front of it and the hind legs folded. Its ears back,
+// struggling, or its head up, quiet
+function fawnDown({ head = 'up', heave = 0, ear = 0 } = {}) {
+  const coat = DEER.fawn, B = DEER_BUILD.fawn, [dk, md, lt] = coat.body, R = Math.round;
+  const ground = B.h - 1;
+  return outlined(B.w, B.h, (g) => {
+    const y = ground - 5 - heave;                                                       // the middle of its body
+    // the far foreleg, and the hind leg folded up beside it
+    g.line(11, ground - 1, 5 + heave, ground - 1, dk); g.put(4 + heave, ground - 1, coat.hoof);
+    g.rect(27, y - 3, 2, 3, dk); g.put(28, y - 1, 0xf7efd9);                            // tail
+    g.ellipse(18, y, 9, 4, md);
+    g.ellipse(23.5, y - 0.2, 4.8, 4.6, md);                                             // the rump, over its folded legs
+    g.ellipse(12.4, y - 0.4, 3.8, 4, md);                                               // and its chest
+    g.ellipse(18, y - 3, 7.4, 1, lt);
+    g.ellipse(17.5, y + 3.2, 6, 1.1, coat.belly);
+    [[15, -2], [18, -1], [21, -2], [24, -1], [17, 1], [22, 1], [26, -2]].forEach(([x, dy]) => g.put(x, y + dy, 0xf7efd9));
+    g.line(20, ground, 26, ground, dk); g.line(20, ground - 1, 24, ground - 1, md); g.rect(18, ground, 2, 1, coat.hoof);     // a hind leg, tucked under
+    // the near foreleg, out along the snow (pushing down on it, when it struggles)
+    g.line(12, y + 2, 8, ground - heave, md); g.line(12, y + 3, 7, ground, md); g.line(8, ground, 4, ground, md); g.rect(2, ground, 2, 1, coat.hoof);
+    // neck and head
+    const [hx, hy] = head === 'back' ? [8, y - 11] : [6.4, y - 9.4];
+    g.poly([[14.6, y - 3], [9.4, y + 1.4], [hx - 1, hy + 1.4], [hx + 2.6, hy - 0.4]], md); g.line(10, y + 1, hx, hy + 2, coat.belly);
+    g.ellipse(hx + 0.6, hy, 2.6, 2.3, md);
+    const nose = head === 'back' ? [hx - 5, hy - 0.6] : [hx - 4.6, hy + 2.2];
+    g.poly([[hx + 0.4, hy - 1.9], [hx, hy + 2.1], [nose[0], nose[1] + 1.1], [nose[0], nose[1] - 0.7]], md);
+    g.put(R(nose[0]), R(nose[1]), EYE);
+    g.put(R(hx - 0.6), R(hy - 0.6), EYE);
+    // its ears: up, one turning; or flat back along its neck
+    if (head === 'up') { g.poly([[hx + 0.4, hy - 1], [hx + 3, hy - 1], [hx + 3 + ear, hy - 6], [hx + 1.6 + ear, hy - 5.6]], md); g.put(R(hx + 2 + ear), R(hy - 3), 0xe8c9b0); }
+    else { g.poly([[hx + 1, hy - 1.8], [hx + 2, hy + 0.6], [hx + 6.4, hy - 0.8], [hx + 5.6, hy - 2.4]], md); g.put(R(hx + 4), R(hy - 1), 0xe8c9b0); }
+  }, C.ink);
+}
+
 function deerFrames(kind) {
-  const B = DEER_BUILD[kind], reach = kind === 'fawn' ? 2 : 4, lift = kind === 'fawn' ? 2 : 3;
+  const B = DEER_BUILD[kind], reach = kind === 'doe' ? 4 : 2, lift = kind === 'doe' ? 3 : 2;
   const frames = [
     drawDeer(kind, {}),                                                // 0 standing, alert
     drawDeer(kind, { ear: 1 })                                         // 1   an ear turns
@@ -243,11 +279,16 @@ function deerFrames(kind) {
   frames.push(drawDeer(kind, { hooves: [[-reach - 1, 4], [reach + 2, 3], [-reach - 2, 5], [reach + 1, 4]], bob: -1, tail: 1 }));   // 8 mid-leap
   frames.push(drawDeer(kind, { headDrop: 0.75 }));                     // 9 head down, nosing
   frames.push(drawDeer(kind, { ear: 1, tail: 1, bob: 1 }));            // 10 frightened
+  if (kind === 'fawn') {
+    frames.push(fawnDown({ head: 'back', heave: 1 }), fawnDown({ head: 'back' }),        // 11-12 down under the tree, struggling
+      fawnDown({}), fawnDown({ ear: 1 }));                                               // 13-14   quiet: its head up, an ear turning
+  }
   return sheet(frames, B.w + 2, B.h + 2);
 }
 
 export const doe = () => deerFrames('doe');
 export const fawn = () => deerFrames('fawn');
+export const doeFar = () => deerFrames('far');
 
 // ── the fox that went through the ice (Hjalmar's road) ──
 //
@@ -370,6 +411,27 @@ function foxSwimming(reach) {
   }, C.ink);
 }
 
+// coming out of the water: its forelegs hooked over the branch in front of it,
+// its chest up on it, and its back sloping down behind into the water
+function foxHauling(reach) {
+  const [dk, md, lt] = FOX.body, R = Math.round;
+  const [w, h] = FOX_SIZE;
+  return outlined(w, h, (g) => {
+    const paw = (sx, sy, px, py, tone) => { limb(g, R(sx) - 1, R(sy), R(px) + 2, R(py) - 1, 2, tone); g.rect(R(px) - 1, R(py), 5, 2, FOX.sock); };
+    paw(16, 15, 5 + reach, 20, dk);
+    foxBrush(g, 34, 23, { droop: 1.5, reach: 6 });
+    g.poly([[16, 11], [22, 12], [35, 20], [36, 24], [20, 24], [14, 19]], md);     // its body, dragging up out of it
+    g.ellipse(18, 15.4, 4.4, 4.4, md);
+    g.line(18, 11, 33, 19, lt); g.line(20, 23, 34, 23, dk);
+    g.line(27, 21, 29, 24, dk);                                                    // a hind leg, pushing
+    paw(17, 17, 9 - reach, 21, md);
+    const head = [11.6, 8.6];
+    g.poly([[18.6, 11], [13.6, 17], [head[0] - 0.6, head[1] + 2.4], [head[0] + 2.4, head[1] - 1.4]], md);
+    g.poly([[13.6, 17], [head[0] - 0.4, head[1] + 2.6], [head[0] + 1.6, head[1] + 2.6], [15.6, 15]], FOX.bib);
+    foxHead(g, head, { up: 0.4, back: true });
+  }, C.ink);
+}
+
 // lying down in the snow, at dawn on Hjalmar's road: forelegs out in front of
 // it along the ground, the hind legs folded under, the brush out behind; the
 // head up, watching, or laid down on its paws
@@ -412,6 +474,7 @@ export function fox() {
   frames.push(drawFox({ spiky: 1, hooves: [[-1, 0], [1, 0], [-1, 0], [1, 0]], headDrop: 0.3, bob: 1 }));                           // 10   …and back
   frames.push(foxSwimming(true), foxSwimming(false));                     // 11-12 in the water, paws at the edge
   frames.push(foxLying(), foxLying({ ear: 1 }), foxLying({ resting: true }));   // 13-15 lying in the snow: watching, an ear, its head down
+  frames.push(foxHauling(0), foxHauling(2));                              // 16-17 hauling itself out along the branch
   return sheet(frames, FOX_SIZE[0] + 2, FOX_SIZE[1] + 2);
 }
 
@@ -1450,8 +1513,9 @@ export const FRAMES = {
   rabbit: { size: [22, 17], sit: [0, 1], hop: [2, 5] },
   bird: { size: [18, 15], perch: 0, struggle: [1, 2], fly: [3, 6] },
   doe: { size: [DEER_BUILD.doe.w + 2, DEER_BUILD.doe.h + 2], idle: [0, 1], walk: [2, 7], leap: 8, nose: 9, frightened: 10 },
-  fawn: { size: [DEER_BUILD.fawn.w + 2, DEER_BUILD.fawn.h + 2], idle: [0, 1], walk: [2, 7], leap: 8, nose: 9, frightened: 10 },
-  fox: { size: [FOX_SIZE[0] + 2, FOX_SIZE[1] + 2], idle: [0, 1], walk: [2, 7], leap: 8, shake: [9, 10], swim: [11, 12], lie: [13, 14], rest: 15 },
+  fawn: { size: [DEER_BUILD.fawn.w + 2, DEER_BUILD.fawn.h + 2], idle: [0, 1], walk: [2, 7], leap: 8, nose: 9, frightened: 10, struggle: [11, 12], down: [13, 14] },
+  'doe-far': { size: [DEER_BUILD.far.w + 2, DEER_BUILD.far.h + 2], idle: [0, 1], walk: [2, 7], nose: 9 },
+  fox: { size: [FOX_SIZE[0] + 2, FOX_SIZE[1] + 2], idle: [0, 1], walk: [2, 7], leap: 8, shake: [9, 10], swim: [11, 12], lie: [13, 14], rest: 15, haul: [16, 17] },
   badger: { size: [BADGER_SIZE[0] + 2, BADGER_SIZE[1] + 2], idle: 0, listen: 1, walk: [2, 7], sniff: [8, 9], afraid: 10, asleep: [11, 12] },
   stag: { size: [68, 38], watching: [0, 2], drinking: 3, tired: [4, 5], asleep: [6, 7] },
   moose: { size: [MOOSE_BUILD.w + 2, MOOSE_BUILD.h + 2], graze: [0, 2], rising: 3, looking: [4, 6], stamp: 7, walk: [8, 15] },
