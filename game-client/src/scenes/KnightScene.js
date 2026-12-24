@@ -151,7 +151,7 @@ export default class KnightScene extends Phaser.Scene {
       { id: 'on', text: 'walk on', where: () => null },
       { id: 'birds-near', text: 'go to the birds gently', where: () => this.birds.spot() },
       { id: 'birds-shelter', text: 'sit between them and the wind', where: () => this.birds.shelterSpot() },
-      { id: 'birds-cape', text: 'spread his cape over them', where: () => null },
+      { id: 'birds-cape', text: 'sit by them, and spread his cape over them', where: () => null },
       { id: 'birds-wait', text: 'keep still, and let the storm go over', where: () => null },
       { id: 'past-birds', text: 'walk on', where: () => null },
       { id: 'dawn', text: 'sit down, and watch the sun come up', where: () => this.atDawn.spot() }

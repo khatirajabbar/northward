@@ -12,15 +12,16 @@ export default class Leaps {
     this.list = [];
   }
 
-  // from/to: the ends of it along the road; top: the screen y a jump has to clear
-  add(from, to, top) {
-    this.list.push({ from, to, top });
+  // from/to: the ends of it along the road; top: the screen y a jump has to
+  // clear; when: if it isn't always there to jump, whether it is now
+  add(from, to, top, when = null) {
+    this.list.push({ from, to, top, when });
   }
 
   // the first leap a follower at x comes to on its way to the spot it's
   // heading for (the nearest, when there are a few in a row, like steps)
   between(x, want) {
-    const ahead = this.list.filter((l) => (x <= l.from && want > l.from) || (x >= l.to && want < l.to));
+    const ahead = this.list.filter((l) => (!l.when || l.when()) && ((x <= l.from && want > l.from) || (x >= l.to && want < l.to)));
     return ahead.sort((a, b) => Math.abs(this.short(a, x, 0) - x) - Math.abs(this.short(b, x, 0) - x))[0] || null;
   }
 

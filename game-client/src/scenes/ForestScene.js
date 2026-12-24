@@ -41,6 +41,7 @@ const ART = 2;
 // how far the cat reaches out in front of its middle: where it stops short of
 // something to jump it, and lands clear past it
 const CAT_ROOM = 30;
+const UNDER_BANK = 90;      // how far in under a bank you can have slipped by the time you've fallen in
 const STONE_HALF = 20;      // half a stepping stone's top, where you (and the cat) can stand
 const LOOK_AHEAD = 110;     // how far the view leans the way you're walking
 const HORSE_TOP_STEP = 6;   // the furthest the horse walking after you goes in a frame
@@ -63,6 +64,7 @@ export default class ForestScene extends Phaser.Scene {
 
   create() {
     const { width, height } = this.scale;
+    this.input.keyboard.enabled = true;       // (starting again in the middle of the bee's picture, it'd be off)
     this.W = width;
     this.H = height;
     // positions past the tall grass are written as they were on the first,
@@ -341,6 +343,8 @@ export default class ForestScene extends Phaser.Scene {
     // and the cat crosses them as you do, a hop from each one to the next
     const stoneEdges = [gapL, ...this.stoneXs.flatMap((sx) => [sx - STONE_HALF, sx + STONE_HALF]), gapR];
     for (let i = 0; i < stoneEdges.length; i += 2) this.leaps.add(stoneEdges[i], stoneEdges[i + 1], this.groundY);
+    // …and the last gap in the brook's bridge, which you can jump too once two of its boards are down
+    this.leaps.add(this.brookL + 224, this.brookR, this.groundY, () => this.bridge.laid === 2);
     // the brook near the end of the road — the same water, under a bridge that has lost its boards
     addWater((this.brookL + this.brookR) / 2, this.brookR - this.brookL + 20, 14, 88, 3, 6);
     addWater((this.brookL + this.brookR) / 2, this.brookR - this.brookL + 20, 18, 12, 7, 9, 0.88);
@@ -1155,7 +1159,8 @@ export default class ForestScene extends Phaser.Scene {
       ...this.stoneXs.flatMap((sx) => [sx - STONE_HALF, sx + STONE_HALF]), this.crossX + this.crossWidth / 2];
     for (let i = 0; i < edges.length; i += 2) spans.push([edges[i], edges[i + 1], false]);
     spans.push([this.riverX - this.riverWidth / 2, this.riverX + this.riverWidth / 2, true]);
-    if (!this.bridge.done) spans.push([this.brookL, this.brookR, true]);
+    if (this.bridge.laid === 2) spans.push([this.bridge.end, this.brookR, false]);
+    else if (!this.bridge.done) spans.push([this.brookL, this.brookR, true]);
     return spans;
   }
 
@@ -1173,16 +1178,24 @@ export default class ForestScene extends Phaser.Scene {
   // the torch to go back to: the nearest one you've lit on the side you came
   // from. going on up the road that's the last one you lit; walking back down
   // it, it's the one you've just passed, not one far up ahead. (after the
-  // goodbye, the river torch is across water you can't cross: never that one)
+  // goodbye, the river torch and any before it are across water you can't
+  // cross: never those)
   backTorchX() {
     const x = this.player.x, fromRight = this.player.flipX;
     let best = null;
-    Object.entries(this.torches).forEach(([id, torch]) => {
-      if (!torch.lit || (id === 'torch-1' && this.saidGoodbye)) return;
+    Object.values(this.torches).forEach((torch) => {
+      if (!torch.lit || (this.saidGoodbye && torch.x < this.riverX)) return;
       if (fromRight ? torch.x <= x : torch.x >= x) return;
       if (best === null || Math.abs(torch.x - x) < Math.abs(best - x)) best = torch.x;
     });
     return best ?? this.respawnX;
+  }
+
+  // put them down somewhere else on the road, stood still. (moving only the
+  // picture isn't enough in the middle of a fall: the last of the fall would be
+  // added on after, and they'd come down inside the ground and drop through it)
+  putPlayer(x) {
+    this.player.body.reset(x, this.standY);
   }
 
   // back to a torch (see backTorchX) — on your own feet, whatever you were doing
@@ -1193,8 +1206,7 @@ export default class ForestScene extends Phaser.Scene {
     }
     const at = this.backTorchX();
     this.jumping.forget();
-    this.player.setVelocity(0, 0);
-    this.player.setPosition(at, this.standY);
+    this.putPlayer(at);
     // the cat comes back with you, a step behind, instead of racing the whole
     // way from wherever you fell
     if (this.catFollowing && !this.carryingCat) {
@@ -1326,10 +1338,11 @@ export default class ForestScene extends Phaser.Scene {
     // steer with left/right. there's no pit to fall into, so no respawn needed.
 
     // ── stepping-stone water: fall in -> gentle splash, hop back to the bank ──
-    const inCrossGap = px > this.crossX - this.crossWidth / 2 && px < this.crossX + this.crossWidth / 2;
-    const inRiverGap = px > this.riverX - this.riverWidth / 2 && px < this.riverX + this.riverWidth / 2;
-    const inBrook = px > this.brookL && px < this.brookR;
-    if (this.player.y > this.groundY + 24 && this.player.body.velocity.y >= 0 && (inCrossGap || inRiverGap || inBrook)) {
+    // (turning back as you fall, you can slip in under the bank: that's fallen in too)
+    const fellIn = (x, w) => Math.abs(px - x) < w / 2 + UNDER_BANK;
+    const fellInBrook = fellIn((this.brookL + this.brookR) / 2, this.brookR - this.brookL);
+    if (this.player.y > this.groundY + 24 && this.player.body.velocity.y >= 0 &&
+        (fellIn(this.crossX, this.crossWidth) || fellIn(this.riverX, this.riverWidth) || fellInBrook)) {
       // little splash
       play(this, 'splash');
       for (let i = 0; i < 8; i++) {
@@ -1338,10 +1351,10 @@ export default class ForestScene extends Phaser.Scene {
         this.tweens.add({ targets: drop, x: drop.x + Math.cos(a) * 30, y: drop.y - Math.abs(Math.sin(a)) * 30,
           alpha: 0, duration: 600, onComplete: () => drop.destroy() });
       }
-      if (inBrook) {
+      if (fellInBrook) {
         // out on the near bank, still holding whatever you were holding
-        this.player.setVelocity(0, 0);
-        this.player.setPosition(this.brookL - 60, this.standY);
+        this.jumping.forget();
+        this.putPlayer(this.brookL - 60);
         this.showThought('cold! the boards have to go all the way across.', 2600);
       } else {
         this.respawn();
@@ -1641,7 +1654,7 @@ export default class ForestScene extends Phaser.Scene {
     // reach in — on a phone, shift and E are under the same thumb)
     else if (!this.birdFreed && !this.birdPanicking && (this.movingSlow || vx < 5) && Math.abs(px - this.birdX) < 60) { label = 'free the bird'; action = 'freebird'; }
     else if (this.horseFed && !this.saidGoodbye && Math.abs(px - this.meadowX) < 160) { label = 'say goodbye'; action = 'farewell'; }
-    else if (this.horseFed && !this.riding && !this.saidGoodbye && Math.abs(px - this.horseSprite.x) < 120) { label = 'ride the horse'; action = 'mount'; }
+    else if (this.horseFed && !this.riding && !this.saidGoodbye && px <= this.horseStopX && Math.abs(px - this.horseSprite.x) < 120) { label = 'ride the horse'; action = 'mount'; }
     else if (!this.resting && !this.riding && onGround && Math.abs(px - this.restTreeX) < 90) { label = 'lay down to rest'; action = 'restdown'; }
     else if (this.resting) { label = 'get up'; action = 'restup'; }
     else if (!this.horseFed && near(this.horseX, 95)) {
@@ -1667,7 +1680,8 @@ export default class ForestScene extends Phaser.Scene {
     let unsaid = !!(foxOffer && foxOffer.quiet && action === foxOffer.action) && this.stillMs < 350;
     if (!label && !this.riding && !this.resting && this.carryingCat) {
       label = 'put down the cat'; action = 'putdowncat';
-      unsaid = this.stillMs < 350;
+      // (nor up on the cliff or the mushrooms, where it can't be put down)
+      unsaid = this.stillMs < 350 || this.player.body.bottom < this.hills.surfaceAt(px) - 10;
     }
 
     // the key and what it does, just over the traveler's head
