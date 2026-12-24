@@ -45,6 +45,9 @@ export default class OldStagPuzzle {
     if (this.stage === 'lying' && px > this.x - 160 && px < this.x - 10 && (scene.inventory.water || 0) > 0) {
       return { label: 'offer him some water', action: 'stag-water' };
     }
+    if (this.stage === 'lying' && px >= this.x - 10 && px < this.x + 170 && (scene.inventory.water || 0) > 0) {
+      return { label: 'go round in front of him', keys: ['left'], hint: true };
+    }
     if (this.stage !== 'lying' && near < 170) return { label: 'sit with him a while', action: 'stag-sit' };
     return null;
   }

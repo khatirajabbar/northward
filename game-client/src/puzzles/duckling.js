@@ -15,6 +15,7 @@ const ART = 2;             // the forest's art is shown at 2x
 const PACE = 94;           // how fast a duckling goes, flat out — just past your slow walk (90)
 const KEEP_UP = 175;       // get further ahead of it than this and it has lost you
 const COME_BACK = 80;      // …until you are this close again
+const LEFT_BEHIND = 600;   // …and this far on, you've gone without it
 const HEEL = 30;           // how far behind you it likes to be
 const ENOUGH = 300;        // carried this far past the log, it wants down
 
@@ -104,6 +105,8 @@ export default class DucklingPuzzle {
       return { label: 'carry it over the log', hint: true };
     }
     if (this.stage === 'following' && px > this.logX + 40) {        // once you're over the log yourself
+      // (left well behind, or walked past its pond, it isn't your business just now: other things have words to say)
+      if (this.waiting && (px - this.duckling.x > LEFT_BEHIND || px > this.pondX + 200)) return null;
       if (this.waiting) return { label: 'it has stopped — go back for it', hint: true };
       // only said when it's needed: you're striding off, or it's dropping back
       const striding = Math.abs(scene.player.body.velocity.x) > 100;
