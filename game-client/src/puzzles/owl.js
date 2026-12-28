@@ -118,11 +118,12 @@ export default class OwlPuzzle {
   }
 
   // which side of the cart you're up against, on the ground: -1 its left, 1 its right, 0 neither
+  // (once you're pushing, it can get a little ahead of you without your hands coming off it)
   against() {
-    const body = this.scene.player.body;
+    const body = this.scene.player.body, near = this.pushing ? 14 : 6;
     if (this.onCart() || body.bottom < this.floor(this.scene.player.x) - 6) return 0;
-    if (Math.abs(body.right - (this.x + BOX[0])) < 6) return -1;
-    if (Math.abs(body.left - (this.x + BOX[1])) < 6) return 1;
+    if (Math.abs(body.right - (this.x + BOX[0])) < near) return -1;
+    if (Math.abs(body.left - (this.x + BOX[1])) < near) return 1;
     return 0;
   }
 
@@ -206,6 +207,7 @@ export default class OwlPuzzle {
       crouch();
       this.holding = null;
       this.wedged = true;
+      this.justWedged = true;
       this.v = 0;
       this.placeStone();
       play(scene, 'crunch', { volume: 0.4 });
@@ -289,7 +291,7 @@ export default class OwlPuzzle {
 
     if (!this.said.seen && !this.done && px > this.treeX - 520 && px < this.treeX + 200) {
       this.said.seen = true;
-      scene.showThought('an owl chick, fallen out of its nest — and its mother up there, watching. the hole is far too high to reach.', 5200);
+      scene.showThought('an owl chick, fallen out of its nest — and its mother up there, watching. the hole is far too high to reach.', 5200, false, true);
     }
     if (!this.done && !this.said.cart && Math.abs(px - this.x) < 120 && this.said.seen) {
       this.said.cart = true;
@@ -313,13 +315,17 @@ export default class OwlPuzzle {
     const left = scene.cursors.left.isDown || scene.wasd.A.isDown, right = scene.cursors.right.isDown || scene.wasd.D.isDown;
     const pushing = (side === -1 && right) ? 1 : (side === 1 && left) ? -1 : 0;
     this.pushing = pushing;
+    if (!pushing) this.justWedged = false;
     if (pushing && this.wedged) {
-      if (!this.said.stuck) { this.said.stuck = true; scene.showThought("it won't budge with the stone under the wheel.", 2600); }
+      // (not for the push you wedged it in the middle of: only if you try again)
+      if (!this.said.stuck && !this.justWedged) { this.said.stuck = true; scene.showThought("it won't budge with the stone under the wheel.", 2600); }
       return;
     }
     if (pushing) {
       this.v = 0;
-      this.moveCart(pushing * PUSH * dt);
+      // (no further than your hands are: it waits for you to catch up)
+      const body = player.body, gap = pushing > 0 ? this.x + BOX[0] - body.right : body.left - this.x - BOX[1];
+      if (gap < 3) this.moveCart(pushing * PUSH * dt);
       return;
     }
     if (this.wedged) return;

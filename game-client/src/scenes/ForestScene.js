@@ -953,8 +953,9 @@ export default class ForestScene extends Phaser.Scene {
   }
 
   // `now`: say it straight away, even over a line that's still being said (a moose!)
-  showThought(text, ms = 2800, now = false) {
-    this.guide.say(text, ms + 1200, { now });
+  // `now`: it can't wait (a moose!). `keep`: what comes after it waits for it (guide.say)
+  showThought(text, ms = 2800, now = false, keep = false) {
+    this.guide.say(text, ms + 1200, { now, keep });
   }
 
   // What needs you along the road, in the order you come to it. A task is in
@@ -1293,7 +1294,7 @@ export default class ForestScene extends Phaser.Scene {
       this.screamHeard = true;
       // a beat of stillness before the thought lands — the character pausing to listen
       this.time.delayedCall(400, () => {
-        this.showThought(this.bridge.done ? 'someone is screaming.' : 'someone is screaming — over there, across the water.', 3600);
+        this.showThought(this.bridge.done ? 'someone is screaming.' : 'someone is screaming — over there, across the water.', 3600, false, true);
       });
     }
 
@@ -1524,7 +1525,7 @@ export default class ForestScene extends Phaser.Scene {
     // a steady reminder while you're at the thorns on foot and haven't freed the
     // bird yet — so even if you missed the message, you always see what to do.
     this.atBrambleOnFoot = !this.birdFreed && !this.birdPanicking && !this.riding &&
-                           !this.movingSlow && px > brambleL - 60 && px < brambleR;
+                           !this.movingSlow && px > brambleL - 120 && px < brambleR;   // (from where the hint's said: on a phone it brings the shift button)
     // panic: moving fast through the bramble (not slow) startles the bird
     if (!this.birdFreed && !this.birdPanicking &&
         px > brambleL && px < brambleR &&

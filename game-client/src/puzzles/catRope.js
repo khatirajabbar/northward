@@ -164,7 +164,7 @@ export default class CatRope {
     if (!this.halfway && body.bottom > (this.topY + scene.groundY) / 2) {
       this.halfway = true;
       play(scene, 'meow', { volume: 0.6 });
-      scene.showThought("nearly there. don't look down.", 2600);
+      if (!scene.guide.busy) scene.showThought("nearly there. don't look down.", 2600);   // (straight down, and it's still the last thing being said)
     }
     if (body.blocked.down && body.bottom > scene.groundY - 20) this.land();
     this.draw();

@@ -127,7 +127,7 @@ export default class Boardwalk {
         if (b.held === 0) {
           play(scene, 'plank', { volume: 0.6 });
           scene.tweens.add({ targets: b.art, y: b.art.y + 2, duration: 120, yoyo: true });
-          if (!this.said.soft) { this.said.soft = true; scene.showThought("this one's gone soft. don't stop on it.", 3000); }
+          if (!this.said.soft) { this.said.soft = true; scene.showThought("this one's gone soft. don't stop on it.", 3000, false, true); }
         }
         b.held += scene.game.loop.delta;
         if (b.held > HOLDS) this.giveWay(b);

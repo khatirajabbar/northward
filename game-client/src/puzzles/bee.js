@@ -113,7 +113,7 @@ export default class BeePuzzle {
         this.watched = WATCH_MS;
       }
       if (pace < 12) this.watched += scene.game.loop.delta;
-      if (this.watched > WATCH_MS * 0.5) say('calm', "it doesn't mind me at all, as long as i'm still.", 3400);
+      if (this.watched > WATCH_MS * 0.5 && !this.said.scared) say('calm', "it doesn't mind me at all, as long as i'm still.", 3400);
       if (this.watched >= WATCH_MS) {
         this.stage = 'approach';
         this.moveTo(1);

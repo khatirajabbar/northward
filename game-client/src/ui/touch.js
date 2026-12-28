@@ -152,7 +152,8 @@ export function setupTouch(game) {
     const scenes = game.scene.getScenes(true);
     const top = scenes.find((s) => PLAYING.includes(s.scene.key));
     const paused = scenes.some((s) => s.scene.key === 'PauseScene');
-    const on = !!top && !paused && !(top.guide && top.guide.blocking);
+    // (and not once a road's been walked to its end: all there is to do then is tap)
+    const on = !!top && !paused && !top.ended && !(top.guide && top.guide.blocking);
     pad.classList.toggle('pad--on', on);
     if (!on) { goWay(null); held.forEach((k) => release(k)); held.clear(); pad.querySelectorAll('.pressed').forEach((b) => b.classList.remove('pressed')); }
     Object.entries(asked).forEach(([k, b]) => b.classList.toggle('pad-key--shown', on && ((wanted[k] || 0) > now || held.has(k))));

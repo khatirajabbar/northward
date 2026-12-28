@@ -22,6 +22,7 @@ const DEPTH = 100;           // above every scene's own layers
 const BIG = 3;               // how large the tag and the prompt are drawn — they have to be noticed
 const WAIT_AT_MOST = 1200;    // ms a thought will wait for the last one to finish; longer, and it takes over (the last fades out)
 const PATIENT_FOR = 8000;     // …unless it's one that should always wait its turn (`patient`)
+const KEPT_FOR = 12000;       // …or the last one is worth hearing to the end (`keep`)
 
 export default class Guide {
   constructor(scene) {
@@ -30,6 +31,9 @@ export default class Guide {
     this.H = scene.scale.height;
     this.tasks = [];
     this.at = 0;
+    this.next = [];            // thoughts waiting to be said
+    this.keeping = false;      // the last one's to be said to its end (`keep`)
+    this.keptUntil = 0;
     this.blocking = false;     // true while a note is open: the scene should wait
     // whoever's walking: their voice, fetched in the background (audio/voice.js)
     const traveler = scene.characterId || scene.registry.get('playAs');
@@ -82,19 +86,44 @@ export default class Guide {
   // last voice fades out) — what you're thinking keeps up with where you are.
   // `now`: never wait (a moose!). `patient`: wait for the whole of the last
   // one (the first thought in the forest, after the words you left home on).
-  // A thought that comes while another is waiting takes its place.
-  say(str, ms = 4200, { now = false, patient = false } = {}) {
+  // `keep`: one that matters (what a puzzle's about, a scream): whatever comes
+  // after it waits till it's been said.
+  // A thought that comes while another is waiting takes its place — unless
+  // that one's to be kept: then it's behind it.
+  say(str, ms = 4200, { now = false, patient = false, keep = false } = {}) {
+    if (now) this.next = [];
+    else if (this.next.length && !this.next[this.next.length - 1].keep) this.next.pop();
     if (this.waiting) { this.waiting.remove(); this.waiting = null; }
-    const left = now ? 0 : stillSaying();
-    if (left > 0 && left < (patient ? PATIENT_FOR : WAIT_AT_MOST)) {
-      this.waiting = this.scene.time.delayedCall(left + 250, () => { this.waiting = null; this.sayNow(str, ms); });
-      return;
-    }
-    this.sayNow(str, ms);
+    this.next.push({ str, ms, now, patient, keep });
+    this.sayNext();
   }
 
-  sayNow(str, ms) {
+  // how much longer the last thought has to go: its voice, or if it's one to
+  // keep and there's no voice (the sounds are off), the time it takes to read
+  left() {
+    return Math.max(stillSaying(), this.keptUntil - this.scene.time.now, 0);
+  }
+
+  // too much still being said for a passing remark to wait for: leave it unsaid
+  get busy() { return this.left() > WAIT_AT_MOST; }
+
+  sayNext() {
+    const thought = this.next[0];
+    if (!thought) return;
+    const left = thought.now ? 0 : this.left();
+    if (left > 0 && left < (this.keeping ? KEPT_FOR : thought.patient ? PATIENT_FOR : WAIT_AT_MOST)) {
+      this.waiting = this.scene.time.delayedCall(left + 250, () => { this.waiting = null; this.sayNext(); });
+      return;
+    }
+    this.next.shift();
+    this.sayNow(thought.str, thought.ms, thought.keep);
+    if (this.next.length) this.sayNext();
+  }
+
+  sayNow(str, ms, keep = false) {
     const { scene, line } = this;
+    this.keeping = keep;
+    this.keptUntil = keep ? scene.time.now + Math.min(ms, 900 + str.length * 45) : 0;
     scene.tweens.killTweensOf(line);
     if (this.lineTimer) this.lineTimer.remove();
     line.setText(str).setAlpha(0);

@@ -141,7 +141,7 @@ export default class BridgePuzzle {
       const player = scene.player, back = player.flipX ? 1 : -1;
       this.held.setPosition(player.x + back * 8, player.y - 1).setAngle(back * 9);
     }
-    if (!this.done && !this.said.broken && px > this.left - 430) {
+    if (!this.done && !this.said.broken && px > this.left - 620) {
       this.said.broken = true;
       scene.showThought('the bridge is out. its boards are lying all about.', 3600);
     }

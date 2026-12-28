@@ -109,6 +109,6 @@ export default class Evening {
     this.moon.setAlpha(ramp(t, 0.72, 0.98) * 0.9);
 
     if (t > 0.45 && !this.said.gold) { this.said.gold = true; scene.showThought("the sun's going down. it's later than i thought.", 3600); }
-    if (t > 0.79 && !this.said.cold) { this.said.cold = true; scene.showThought('so cold, all of a sudden.', 2800); }
+    if (t > 0.69 && !this.said.cold) { this.said.cold = true; scene.showThought('so cold, all of a sudden.', 2800); }
   }
 }
